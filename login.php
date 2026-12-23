@@ -1,0 +1,65 @@
+
+<?php include 'header.php'; ?>
+
+<header class="py-3 bg-white border-bottom">
+  <div class="container d-flex justify-content-between align-items-center">
+    <a class="navbar-brand" href="index.php">
+      <img src="images/brand-logo.svg" alt="Spice & Crust Logo" class="brand-logo-img">
+      <div>
+        <span class="fs-5 d-block lh-1">Spice &amp; Crust</span>
+        <span class="brand-subtext">Online Food Order System</span>
+      </div>
+    </a>
+  </div>
+</header>
+
+<main class="d-flex align-items-center py-5">
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-md-8 col-lg-5">
+        <div class="surface-card p-4 p-md-5">
+
+          <div class="mb-4">
+            <span class="section-eyebrow">Customer Account</span>
+            <h1 class="h2 fw-bold mb-1">Welcome Back</h1>
+            <p class="text-muted small mb-0">
+              Sign in to view your orders and account details.
+            </p>
+          </div>
+
+          <div id="customerLoginAlert" class="alert d-none rounded-3 small" role="alert"></div>
+
+          <form id="customerLoginForm" class="needs-validation" novalidate>
+            <div class="mb-3">
+              <label for="customerLoginEmail" class="form-label fw-semibold">Email Address</label>
+              <input type="email" class="form-control" id="customerLoginEmail" autocomplete="email" required>
+              <div class="invalid-feedback">Enter a valid email address.</div>
+            </div>
+
+            <div class="mb-4">
+              <label for="customerLoginPassword" class="form-label fw-semibold">Password</label>
+              <input type="password" class="form-control" id="customerLoginPassword" autocomplete="current-password" required>
+              <div class="invalid-feedback">Enter your password.</div>
+            </div>
+
+            <button type="submit" class="btn btn-brand w-100">
+              <i class="bi bi-box-arrow-in-right me-2"></i>Customer Login
+            </button>
+          </form>
+
+          <p class="text-center small mt-4 mb-2">
+            New to Spice &amp; Crust?
+            <a href="signup.php" id="customerSignupLink" class="fw-semibold">Sign Up</a>
+          </p>
+
+          <p class="text-muted small text-center mb-0">
+            Demo account details are stored in this browser only. Do not reuse a sensitive password.
+          </p>
+
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<?php include 'footer.php'; ?>
