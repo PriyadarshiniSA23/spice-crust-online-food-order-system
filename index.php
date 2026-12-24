@@ -51,7 +51,7 @@
           <div class="hero-stats-card">
             <div class="d-flex align-items-center gap-3 mb-3">
               <img
-                src="https://images.unsplash.com/photo-1589302168068-964664d93dc0?auto=format&fit=crop&w=400&q=80"
+                src="uploads/hyderabadi-chicken-dum-biryani.jpg"
                 alt="Chef Special Biryani"
                 class="rounded-4 object-fit-cover"
                 width="84"
@@ -101,7 +101,7 @@
 
         <div class="col">
           <a href="menu.php?category=Biryani" class="category-card">
-            <img src="https://images.unsplash.com/photo-1589302168068-964664d93dc0?auto=format&fit=crop&w=400&q=80" alt="Biryani" class="category-thumb" onerror="this.src='images/food-fallback.svg'">
+            <img src="uploads/hyderabadi-chicken-dum-biryani.jpg" alt="Biryani" class="category-thumb" onerror="this.src='images/food-fallback.svg'">
             <h6 class="fw-bold mb-1">Biryani</h6>
             <small class="text-muted">Royal Dum Pots</small>
           </a>
@@ -109,7 +109,7 @@
 
         <div class="col">
           <a href="menu.php?category=Pizza" class="category-card">
-            <img src="https://images.unsplash.com/photo-1574071318508-1cdbab80d002?auto=format&fit=crop&w=400&q=80" alt="Pizza" class="category-thumb" onerror="this.src='images/food-fallback.svg'">
+            <img src="uploads/classic-margherita-pizza.jpg" alt="Pizza" class="category-thumb" onerror="this.src='images/food-fallback.svg'">
             <h6 class="fw-bold mb-1">Pizza</h6>
             <small class="text-muted">Wood-Fired Crust</small>
           </a>
@@ -117,7 +117,7 @@
 
         <div class="col">
           <a href="menu.php?category=Burger" class="category-card">
-            <img src="https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=400&q=80" alt="Burger" class="category-thumb" onerror="this.src='images/food-fallback.svg'">
+            <img src="uploads/signature-smash-cheeseburger.jpg" alt="Burger" class="category-thumb" onerror="this.src='images/food-fallback.svg'">
             <h6 class="fw-bold mb-1">Burger</h6>
             <small class="text-muted">Juicy &amp; Crispy</small>
           </a>
@@ -125,7 +125,7 @@
 
         <div class="col">
           <a href="menu.php?category=Indian%20Meals" class="category-card">
-            <img src="https://images.unsplash.com/photo-1567188040759-fb8a883dc6d8?auto=format&fit=crop&w=400&q=80" alt="Indian Meals" class="category-thumb" onerror="this.src='images/food-fallback.svg'">
+            <img src="uploads/grand-maharaja-indian-thali.jpg" alt="Indian Meals" class="category-thumb" onerror="this.src='images/food-fallback.svg'">
             <h6 class="fw-bold mb-1">Indian Meals</h6>
             <small class="text-muted">Wholesome Thalis</small>
           </a>
@@ -133,7 +133,7 @@
 
         <div class="col">
           <a href="menu.php?category=Desserts" class="category-card">
-            <img src="https://images.unsplash.com/photo-1612078960206-1709f1f0c969?auto=format&fit=crop&w=400&q=80" alt="Desserts" class="category-thumb" onerror="this.src='images/food-fallback.svg'">
+            <img src="uploads/belgian-chocolate-fudge-cake.jpg" alt="Desserts" class="category-thumb" onerror="this.src='images/food-fallback.svg'">
             <h6 class="fw-bold mb-1">Desserts</h6>
             <small class="text-muted">Sweet Indulgence</small>
           </a>
@@ -141,7 +141,7 @@
 
         <div class="col">
           <a href="menu.php?category=Beverages" class="category-card">
-            <img src="https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=400&q=80" alt="Beverages" class="category-thumb" onerror="this.src='images/food-fallback.svg'">
+            <img src="uploads/caramel-cold-brew-coffee.jpg" alt="Beverages" class="category-thumb" onerror="this.src='images/food-fallback.svg'">
             <h6 class="fw-bold mb-1">Beverages</h6>
             <small class="text-muted">Chilled &amp; Brewed</small>
           </a>
@@ -169,7 +169,7 @@
         <div class="col">
           <div class="food-card">
             <div class="food-img-wrapper">
-              <img src="https://images.unsplash.com/photo-1589302168068-964664d93dc0?auto=format&fit=crop&w=800&q=80" alt="Hyderabadi Chicken Dum Biryani" onerror="this.src='images/food-fallback.svg'">
+              <img src="uploads/hyderabadi-chicken-dum-biryani.jpg" alt="Hyderabadi Chicken Dum Biryani" onerror="this.src='images/food-fallback.svg'">
               <span class="food-badge-top">Bestseller</span>
               <span class="food-rating-badge"><i class="bi bi-star-fill text-warning me-1"></i>4.9</span>
             </div>
@@ -198,7 +198,7 @@
         <div class="col">
           <div class="food-card">
             <div class="food-img-wrapper">
-              <img src="https://images.unsplash.com/photo-1574071318508-1cdbab80d002?auto=format&fit=crop&w=800&q=80" alt="Classic Margherita Pizza" onerror="this.src='images/food-fallback.svg'">
+              <img src="uploads/classic-margherita-pizza.jpg" alt="Classic Margherita Pizza" onerror="this.src='images/food-fallback.svg'">
               <span class="food-badge-top">Wood-Fired</span>
               <span class="food-rating-badge"><i class="bi bi-star-fill text-warning me-1"></i>4.8</span>
             </div>
@@ -227,7 +227,7 @@
         <div class="col">
           <div class="food-card">
             <div class="food-img-wrapper">
-              <img src="https://images.unsplash.com/photo-1567188040759-fb8a883dc6d8?auto=format&fit=crop&w=800&q=80" alt="Grand Maharaja Indian Thali" onerror="this.src='images/food-fallback.svg'">
+              <img src="uploads/grand-maharaja-indian-thali.jpg" alt="Grand Maharaja Indian Thali" onerror="this.src='images/food-fallback.svg'">
               <span class="food-badge-top">Chef's Choice</span>
               <span class="food-rating-badge"><i class="bi bi-star-fill text-warning me-1"></i>4.9</span>
             </div>

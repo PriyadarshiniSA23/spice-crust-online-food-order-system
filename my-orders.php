@@ -22,7 +22,7 @@
           </p>
         </div>
 
-        <a href="order.php" class="btn btn-brand align-self-start align-self-md-center">
+        <a href="menu.php" class="btn btn-brand align-self-start align-self-md-center" data-new-order-link>
           <i class="bi bi-plus-circle me-2"></i>New Order
         </a>
       </div>

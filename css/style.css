@@ -20,6 +20,13 @@
   --shadow-lg: 0 20px 45px rgba(43, 24, 16, 0.14);
   --radius-card: 18px;
   --transition-base: all 0.28s ease;
+  --navbar-fixed-offset: 67px;
+}
+
+@media (min-width: 992px) {
+  :root {
+    --navbar-fixed-offset: 77px;
+  }
 }
 
 * {
@@ -28,7 +35,7 @@
 
 html,
 body {
-  overflow-x: hidden;
+  overflow-x: clip;
   scroll-behavior: smooth;
 }
 
@@ -52,6 +59,24 @@ h1, h2, h3, .font-display {
 }
 
 /* ---------- Navigation Bar ---------- */
+body > header {
+  position: sticky;
+  top: 0;
+  z-index: 1020;
+}
+
+body:has(> nav.navbar-custom) {
+  padding-top: var(--navbar-fixed-offset);
+}
+
+body > nav.navbar-custom {
+  position: fixed;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 1030;
+}
+
 .navbar-custom {
   background-color: rgba(255, 255, 255, 0.96);
   backdrop-filter: blur(10px);
