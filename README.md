@@ -1,6 +1,6 @@
 # Online Food Order System (Spice & Crust Kitchen)
 
-**Developer:** Rasiga  
+**Developer:** Priyadarshini S A  
 **Project Type:** Static Frontend Web Application (HTML5, CSS3, Bootstrap 5, Bootstrap Icons)
 
 ---
