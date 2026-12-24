@@ -91,7 +91,7 @@
 
         <div class="surface-card p-3 mt-4 small text-muted">
           <i class="bi bi-shield-check text-warning me-1"></i>
-          Frontend demo data is stored in this browser.
+          Live restaurant data is connected to MySQL.
         </div>
 
       </div>
@@ -384,7 +384,7 @@
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content surface-card border-0">
 
-      <form id="menuItemForm">
+      <form id="menuItemForm" enctype="multipart/form-data">
 
         <div class="modal-header border-bottom-0 pb-0">
           <div>
@@ -418,9 +418,10 @@
           </div>
 
           <div class="mb-3">
-            <label for="menuItemImage" class="form-label fw-semibold">Image URL or path</label>
-            <input id="menuItemImage" type="text" class="form-control"
-              placeholder="https://... or images/food.jpg">
+            <label for="menuItemImageFile" class="form-label fw-semibold">Food image</label>
+            <input id="menuItemImageFile" name="image_file" type="file"
+              class="form-control" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
+            <small class="form-text text-muted">JPG, JPEG, PNG, or WEBP; maximum 5 MB.</small>
           </div>
 
           <div class="form-check">
@@ -444,12 +445,10 @@
 
 <!-- Dashboard JavaScript -->
 <script>
+
 (() => {
   const SESSION_KEY = "spiceCrustAdminSession";
-  const MENU_KEY = "spiceCrustAdminMenu";
   const PROFILE_KEY = "spiceCrustAdminProfile";
-  const ORDERS_KEY = "spiceCrustDemoOrders";
-  const CUSTOMERS_KEY = "spiceCrustCustomers";
 
   const STATUSES = ["Pending", "Preparing", "Delivered", "Cancelled"];
   const fallbackImage = "images/food-fallback.svg";
@@ -458,6 +457,7 @@
   let menuItems = [];
   let orders = [];
   let customers = [];
+  let orderItems = [];
   let menuModal;
 
   const byId = (id) => document.getElementById(id);
@@ -471,23 +471,6 @@
   })[character]);
 
   const money = (value) => `₹${Number(value || 0).toFixed(2)}`;
-
-  const readArray = (key) => {
-    const raw = localStorage.getItem(key);
-    if (!raw) return [];
-
-    const parsed = JSON.parse(raw);
-
-    if (!Array.isArray(parsed)) {
-      throw new Error(`Stored data for ${key} is not a list.`);
-    }
-
-    return parsed;
-  };
-
-  const saveArray = (key, value) => {
-    localStorage.setItem(key, JSON.stringify(value));
-  };
 
   const statusBadge = (status) => {
     const valid = STATUSES.includes(status) ? status : "Pending";
@@ -510,7 +493,7 @@
       <div class="alert alert-danger rounded-4" role="alert">
         Dashboard data could not be loaded:
         ${escapeHtml(error.message || "Unknown error")}.
-        Check browser storage and reload.
+        Please check your database connection and reload the page.
       </div>`;
 
     console.error("Admin dashboard error:", error);
@@ -520,41 +503,24 @@
     byId(id).classList.toggle("d-none", !isEmpty);
   };
 
-  const parseAmount = (value) => {
-    const amount = Number(String(value || "").replace(/[^\d.]/g, ""));
-    return Number.isFinite(amount) ? amount : 0;
-  };
+  const formatDate = (value) => {
+    if (!value) return "—";
 
-  const orderFoodItems = (order) => {
-    if (Array.isArray(order.items)) {
-      return order.items.map((item) => ({
-        name: String(item.name || "Food item"),
-        quantity: Math.max(1, Number(item.quantity || item.qty) || 1),
-        price: Number(item.price) || 0
-      }));
+    const date = new Date(String(value).replace(" ", "T"));
+
+    if (Number.isNaN(date.getTime())) {
+      return String(value);
     }
 
-    return String(order.foodItems || "").split(/\s*,\s*/).filter(Boolean).map((text) => {
-      const match = text.match(/^(.*?)\s+\(x(\d+)\)$/i);
-      const name = (match ? match[1] : text).trim();
-      const quantity = match ? Math.max(1, Number(match[2]) || 1) : 1;
-
-      const menuItem = menuItems.find(
-        (item) => item.name.toLowerCase() === name.toLowerCase()
-      );
-
-      const price = menuItem
-        ? Number(menuItem.price)
-        : parseAmount(order.totalAmount) / quantity;
-
-      return { name, quantity, price };
-    });
+    return new Intl.DateTimeFormat(undefined, {
+      dateStyle: "medium"
+    }).format(date);
   };
 
   const safeImage = (image) => {
     const value = String(image || "").trim();
 
-    return /^(https?:\/\/|\/|\.\/|images\/)/i.test(value)
+    return /^(https?:\/\/|\/|\.\/|images\/|uploads\/)/i.test(value)
       ? value
       : fallbackImage;
   };
@@ -577,29 +543,106 @@
     }
   }
 
+  // Load menu items directly from MySQL.
+  async function loadMenuItems() {
+    const response = await fetch("admin-menu-data.php", {
+      method: "GET",
+      cache: "no-store"
+    });
+
+    const data = await response.json();
+
+    if (!response.ok || !data.success) {
+      throw new Error(data.message || "Unable to load menu items.");
+    }
+
+    menuItems = (data.items || []).map((item) => ({
+      id: Number(item.id),
+      name: item.name,
+      category: item.category || "",
+      price: Number(item.price),
+      image: item.image || "",
+      available: Boolean(item.available)
+    }));
+  }
+
+  // Load customer, order and order-item records from MySQL.
+  async function loadDatabaseRecords() {
+    const response = await fetch("admin-dashboard-data.php", {
+      method: "GET",
+      cache: "no-store"
+    });
+
+    if (!response.ok) {
+      throw new Error("Unable to retrieve records from the database.");
+    }
+
+    const data = await response.json();
+
+    if (!data.success) {
+      throw new Error(data.message || "Database records could not be loaded.");
+    }
+
+    customers = (data.customers || []).map((customer) => ({
+      accountId: customer.customer_id,
+      name: customer.full_name,
+      email: customer.email,
+      phone: customer.phone,
+      address: customer.address || ""
+    }));
+
+    orderItems = (data.orderItems || []).map((item) => ({
+      databaseOrderId: Number(item.order_id),
+      orderId: "ORD-" + String(item.order_id).padStart(6, "0"),
+      name: item.item_name,
+      quantity: Number(item.quantity),
+      price: Number(item.unit_price),
+      subtotal: Number(item.line_total)
+    }));
+
+    orders = (data.orders || []).map((order) => {
+      const databaseId = Number(order.order_id);
+      const formattedId = "ORD-" + String(databaseId).padStart(6, "0");
+
+      const items = orderItems.filter(
+        (item) => item.databaseOrderId === databaseId
+      );
+
+      return {
+        databaseId: databaseId,
+        orderId: formattedId,
+        customerName: order.customer_name,
+        customerEmail: order.customer_email,
+        customerPhone: order.customer_phone,
+        address: order.delivery_address,
+        totalAmount: Number(order.grand_total),
+        status: order.order_status,
+        orderDate: order.created_at,
+        foodItems: items.map(
+          (item) => `${item.name} (x${item.quantity})`
+        ).join(", ")
+      };
+    });
+  }
+
   function renderDashboard() {
     byId("totalMenuItems").textContent = String(menuItems.length);
     byId("totalOrders").textContent = String(orders.length);
     byId("totalCustomers").textContent = String(customers.length);
 
     byId("pendingOrders").textContent = String(
-      orders.filter((order) =>
-        (STATUSES.includes(order.status) ? order.status : "Pending") === "Pending"
-      ).length
+      orders.filter((order) => order.status === "Pending").length
     );
 
     const recent = orders.slice(0, 5);
 
     byId("recentOrdersBody").innerHTML = recent.map((order) => `
       <tr>
-        <td class="fw-bold">#${escapeHtml(order.orderId || "")}</td>
+        <td class="fw-bold">#${escapeHtml(order.orderId)}</td>
         <td>${escapeHtml(order.customerName || "Guest")}</td>
-        <td>${escapeHtml(
-          order.foodItems ||
-          orderFoodItems(order).map((item) => `${item.name} (x${item.quantity})`).join(", ")
-        )}</td>
-        <td>${escapeHtml(order.orderDate || "")}</td>
-        <td class="fw-bold">${escapeHtml(order.totalAmount || "")}</td>
+        <td>${escapeHtml(order.foodItems || "—")}</td>
+        <td>${escapeHtml(formatDate(order.orderDate))}</td>
+        <td class="fw-bold">${money(order.totalAmount)}</td>
         <td>${statusBadge(order.status)}</td>
       </tr>
     `).join("");
@@ -675,21 +718,63 @@
     setEmpty("customersEmpty", filtered.length === 0);
   }
 
+  // Update order status in MySQL.
+  async function updateOrderStatus(order, newStatus, select) {
+    if (!order || !order.databaseId || !STATUSES.includes(newStatus)) {
+      return;
+    }
+
+    const previousStatus = order.status;
+    select.disabled = true;
+
+    try {
+      const formData = new FormData();
+      formData.append("order_id", String(order.databaseId));
+      formData.append("status", newStatus);
+
+      const response = await fetch("update-order-status.php", {
+        method: "POST",
+        body: formData
+      });
+
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || "Order status could not be updated.");
+      }
+
+      order.status = newStatus;
+
+      renderOrders();
+      renderDashboard();
+
+      alert("Order status updated successfully.");
+
+    } catch (error) {
+      select.value = previousStatus;
+      alert(error.message || "Unable to update order status.");
+      console.error("Order status update error:", error);
+
+    } finally {
+      select.disabled = false;
+    }
+  }
+
   function renderOrders() {
     byId("ordersBody").innerHTML = orders.map((order, index) => {
       const status = STATUSES.includes(order.status) ? order.status : "Pending";
 
       return `
         <tr>
-          <td class="fw-bold">#${escapeHtml(order.orderId || "")}</td>
+          <td class="fw-bold">#${escapeHtml(order.orderId)}</td>
           <td>${escapeHtml(order.customerName || "Guest")}</td>
-          <td>${escapeHtml(order.orderDate || "")}</td>
-          <td class="fw-bold">${escapeHtml(order.totalAmount || "")}</td>
+          <td>${escapeHtml(formatDate(order.orderDate))}</td>
+          <td class="fw-bold">${money(order.totalAmount)}</td>
 
           <td>
             <select class="form-select form-select-sm admin-order-status"
               data-order-index="${index}"
-              aria-label="Status for order ${escapeHtml(order.orderId || index + 1)}">
+              aria-label="Status for order ${escapeHtml(order.orderId)}">
 
               ${STATUSES.map((option) => `
                 <option value="${option}"${option === status ? " selected" : ""}>
@@ -709,38 +794,27 @@
       select.addEventListener("change", () => {
         const index = Number(select.dataset.orderIndex);
 
-        if (!Number.isInteger(index) || !orders[index] || !STATUSES.includes(select.value)) {
+        if (!Number.isInteger(index) || !orders[index]) {
           return;
         }
 
-        orders[index].status = select.value;
-        saveArray(ORDERS_KEY, orders);
-        renderDashboard();
+        updateOrderStatus(orders[index], select.value, select);
       });
     });
-
-    renderDashboard();
   }
 
   function renderOrderItems() {
-    const rows = [];
+    byId("orderItemsBody").innerHTML = orderItems.map((item) => `
+      <tr>
+        <td class="fw-bold">#${escapeHtml(item.orderId)}</td>
+        <td>${escapeHtml(item.name)}</td>
+        <td>${item.quantity}</td>
+        <td>${money(item.price)}</td>
+        <td class="fw-bold">${money(item.subtotal)}</td>
+      </tr>
+    `).join("");
 
-    orders.forEach((order) => {
-      orderFoodItems(order).forEach((item) => {
-        rows.push(`
-          <tr>
-            <td class="fw-bold">#${escapeHtml(order.orderId || "")}</td>
-            <td>${escapeHtml(item.name)}</td>
-            <td>${item.quantity}</td>
-            <td>${money(item.price)}</td>
-            <td class="fw-bold">${money(item.price * item.quantity)}</td>
-          </tr>
-        `);
-      });
-    });
-
-    byId("orderItemsBody").innerHTML = rows.join("");
-    setEmpty("orderItemsEmpty", rows.length === 0);
+    setEmpty("orderItemsEmpty", orderItems.length === 0);
   }
 
   function renderAll() {
@@ -758,7 +832,7 @@
     byId("menuItemName").value = item ? item.name : "";
     byId("menuItemCategory").value = item ? item.category : "";
     byId("menuItemPrice").value = item ? String(item.price) : "";
-    byId("menuItemImage").value = item ? item.image || "" : "";
+    byId("menuItemImageFile").value = "";
     byId("menuItemAvailable").checked = item ? Boolean(item.available) : true;
 
     byId("menuItemModalTitle").textContent = item
@@ -768,7 +842,117 @@
     menuModal.show();
   }
 
-  function startDashboard() {
+  // Save a new menu item or update an existing one in MySQL.
+  async function saveMenuItem(event) {
+    event.preventDefault();
+
+    const submitButton = byId("menuItemForm").querySelector('[type="submit"]');
+    submitButton.disabled = true;
+
+    try {
+      const idValue = byId("menuItemId").value;
+      const imageFile = byId("menuItemImageFile").files[0];
+      const allowedExtensions = ["jpg", "jpeg", "png", "webp"];
+
+      const formData = new FormData();
+      const existingItem = menuItems.find(
+        (item) => String(item.id) === String(idValue)
+      );
+
+      if (imageFile) {
+        const extension = imageFile.name.split(".").pop().toLowerCase();
+
+        if (!allowedExtensions.includes(extension)) {
+          throw new Error("Choose a JPG, JPEG, PNG, or WEBP image.");
+        }
+
+        if (imageFile.size > 5 * 1024 * 1024) {
+          throw new Error("Image size must be 5 MB or less.");
+        }
+      }
+
+      formData.append("item_id", idValue);
+      formData.append("name", byId("menuItemName").value.trim());
+      formData.append("category", byId("menuItemCategory").value.trim());
+      formData.append("price", byId("menuItemPrice").value);
+      formData.append("image", existingItem ? existingItem.image : fallbackImage);
+      formData.append(
+        "available",
+        byId("menuItemAvailable").checked ? "1" : "0"
+      );
+
+      if (imageFile) {
+        formData.append("image_file", imageFile);
+      }
+
+      const response = await fetch("save-menu-item.php", {
+        method: "POST",
+        body: formData
+      });
+
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || "Could not save food item.");
+      }
+
+      await loadMenuItems();
+
+      renderMenu();
+      localStorage.setItem("spiceCrustMenuCatalogUpdated", String(Date.now()));
+      menuModal.hide();
+
+      alert(result.message);
+
+    } catch (error) {
+      alert(error.message || "Unable to save food item.");
+      console.error("Menu save error:", error);
+
+    } finally {
+      submitButton.disabled = false;
+    }
+  }
+
+  // Delete a menu item through the PHP endpoint.
+  async function deleteMenuItem(itemId) {
+    const item = menuItems.find(
+      (entry) => String(entry.id) === String(itemId)
+    );
+
+    if (!item) return;
+
+    if (!confirm(`Are you sure you want to delete "${item.name}"?`)) {
+      return;
+    }
+
+    try {
+      const formData = new FormData();
+      formData.append("item_id", String(itemId));
+
+      const response = await fetch("delete-menu-item.php", {
+        method: "POST",
+        body: formData
+      });
+
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || "Could not delete food item.");
+      }
+
+      await loadMenuItems();
+
+      renderMenu();
+
+      alert(result.message);
+
+    } catch (error) {
+      alert(error.message || "Unable to delete food item.");
+      console.error("Menu delete error:", error);
+    }
+  }
+
+  async function startDashboard() {
     let session;
 
     try {
@@ -784,27 +968,12 @@
     }
 
     try {
-      const storedMenu = localStorage.getItem(MENU_KEY);
+      // Menu, customers, orders and order items now load from MySQL.
+      await loadMenuItems();
+      await loadDatabaseRecords();
 
-      menuItems = storedMenu === null
-        ? MENU_CATALOG.map((item) => ({
-            id: item.id,
-            name: item.name,
-            image: item.image,
-            category: item.category,
-            price: item.price,
-            available: true
-          }))
-        : readArray(MENU_KEY);
-
-      if (storedMenu === null) {
-        saveArray(MENU_KEY, menuItems);
-      }
-
-      orders = readArray(ORDERS_KEY);
-      customers = readArray(CUSTOMERS_KEY);
-
-      const savedProfile = JSON.parse(localStorage.getItem(PROFILE_KEY) || "null") || {};
+      const savedProfile =
+        JSON.parse(localStorage.getItem(PROFILE_KEY) || "null") || {};
 
       const username = savedProfile.username || session.username || "Restaurant Admin";
       const email = savedProfile.email || session.email || "admin@spiceandcrust.com";
@@ -825,19 +994,24 @@
       return;
     }
 
+    // Sidebar navigation.
     document.querySelectorAll("[data-section]").forEach((button) => {
       button.addEventListener("click", () => showSection(button.dataset.section));
     });
 
+    // Admin logout.
     byId("adminLogoutButton").addEventListener("click", () => {
       localStorage.removeItem(SESSION_KEY);
       window.location.replace("admin-login.php");
     });
 
+    // Customer search.
     byId("customerSearch").addEventListener("input", renderCustomers);
 
+    // Add menu item.
     byId("addMenuItemButton").addEventListener("click", () => openMenuItem(null));
 
+    // Edit and delete menu items.
     byId("menuItemsBody").addEventListener("click", (event) => {
       const editButton = event.target.closest("[data-edit-item]");
       const deleteButton = event.target.closest("[data-delete-item]");
@@ -851,51 +1025,14 @@
       }
 
       if (deleteButton) {
-        const itemId = deleteButton.dataset.deleteItem;
-
-        menuItems = menuItems.filter(
-          (item) => String(item.id) !== itemId
-        );
-
-        saveArray(MENU_KEY, menuItems);
-        renderMenu();
+        deleteMenuItem(deleteButton.dataset.deleteItem);
       }
     });
 
-    byId("menuItemForm").addEventListener("submit", (event) => {
-      event.preventDefault();
+    // Save menu item to MySQL.
+    byId("menuItemForm").addEventListener("submit", saveMenuItem);
 
-      const idValue = byId("menuItemId").value;
-      const image = byId("menuItemImage").value.trim() || fallbackImage;
-
-      const item = {
-        id: idValue ? Number(idValue) : Date.now(),
-        name: byId("menuItemName").value.trim(),
-        category: byId("menuItemCategory").value.trim(),
-        price: Number(byId("menuItemPrice").value),
-        image,
-        available: byId("menuItemAvailable").checked
-      };
-
-      if (!Number.isFinite(item.price) || item.price <= 0) return;
-
-      if (idValue) {
-        const index = menuItems.findIndex(
-          (entry) => String(entry.id) === idValue
-        );
-
-        if (index >= 0) {
-          menuItems[index] = item;
-        }
-      } else {
-        menuItems.unshift(item);
-      }
-
-      saveArray(MENU_KEY, menuItems);
-      renderMenu();
-      menuModal.hide();
-    });
-
+    // Admin profile remains in localStorage.
     byId("adminProfileForm").addEventListener("submit", (event) => {
       event.preventDefault();
 
@@ -914,6 +1051,7 @@
   document.addEventListener("DOMContentLoaded", startDashboard);
 
 })();
+
 </script>
 
 <?php include 'footer.php'; ?>

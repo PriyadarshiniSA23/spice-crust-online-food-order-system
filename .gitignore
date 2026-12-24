@@ -3,3 +3,10 @@
 .DS_Store
 Thumbs.db
 .vscode/
+*.tmp
+*.bak
+*.swp
+__pycache__/
+node_modules/
+/test-db.php
+/spice_crust_db.sql

@@ -9,7 +9,7 @@ $isOrderPage = $currentPage === "order.php";
 $isCustomerAuthPage = in_array($currentPage, ["login.php", "signup.php"], true);
 $isAdminPage = in_array($currentPage, ["admin-login.php", "admin-dashboard.php"], true);
 ?>
-<nav class="navbar navbar-expand-lg navbar-custom sticky-top">
+<nav class="navbar navbar-expand-lg navbar-custom">
   <div class="container">
     <a class="navbar-brand" href="index.php">
       <img src="images/brand-logo.svg" alt="Spice & Crust Logo" class="brand-logo-img">

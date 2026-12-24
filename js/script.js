@@ -2,31 +2,38 @@
 /* ==========================================================================
    Online Food Order System - Frontend UI Interactions
    Developer: Priyadarshini S A
-   Note: Static frontend helper script using localStorage for demo UX.
+   Database: MySQL through PHP
    ========================================================================== */
 
+/* ---------- Default Menu Data (Fallback Information Only) ---------- */
+
 const MENU_CATALOG = [
-  { id: 1, name: "Hyderabadi Chicken Dum Biryani", category: "Biryani", price: 299, rating: "4.9", time: "30 mins", veg: false, image: "https://images.unsplash.com/photo-1589302168068-964664d93dc0?auto=format&fit=crop&w=800&q=80", description: "Fragrant basmati rice slow-cooked on dum with saffron, caramelized onions, and spiced chicken." },
-  { id: 2, name: "Royal Veg Zafrani Biryani", category: "Biryani", price: 249, rating: "4.7", time: "25 mins", veg: true, image: "https://images.unsplash.com/photo-1606491956689-2ea866880c84?auto=format&fit=crop&w=800&q=80", description: "Aromatic long-grain basmati layered with garden vegetables, cashews, mint, and raita." },
-  { id: 3, name: "Classic Margherita Pizza", category: "Pizza", price: 279, rating: "4.8", time: "25 mins", veg: true, image: "https://images.unsplash.com/photo-1574071318508-1cdbab80d002?auto=format&fit=crop&w=800&q=80", description: "Hand-stretched sourdough crust topped with San Marzano tomato sauce, mozzarella, and fresh basil." },
-  { id: 4, name: "Wood-Fired Pepperoni Feast", category: "Pizza", price: 369, rating: "4.8", time: "28 mins", veg: false, image: "https://images.unsplash.com/photo-1594007654729-407eedc4be65?auto=format&fit=crop&w=800&q=80", description: "Crisp golden crust layered with smoky chicken pepperoni, extra mozzarella, and oregano." },
-  { id: 5, name: "Garden Veggie Supreme Pizza", category: "Pizza", price: 319, rating: "4.6", time: "25 mins", veg: true, image: "https://images.unsplash.com/photo-1542834291-c514e77b215f?auto=format&fit=crop&w=800&q=80", description: "Loaded with roasted bell peppers, olives, sweet corn, mushrooms, and melted cheddar." },
-  { id: 6, name: "Signature Smash Cheeseburger", category: "Burger", price: 199, rating: "4.7", time: "20 mins", veg: false, image: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=800&q=80", description: "Juicy grilled patty, double cheddar melt, crisp iceberg lettuce, and smoky house sauce." },
-  { id: 7, name: "Double Decker Crispy Burger", category: "Burger", price: 239, rating: "4.8", time: "22 mins", veg: false, image: "https://images.unsplash.com/photo-1607013251379-e6eecfffe234?auto=format&fit=crop&w=800&q=80", description: "Two seasoned patties stacked with caramelized onions, jalapenos, and toasted brioche bun." },
-  { id: 8, name: "Herbed Paneer Crunch Burger", category: "Burger", price: 179, rating: "4.6", time: "18 mins", veg: true, image: "https://images.unsplash.com/photo-1550547660-d9450f859349?auto=format&fit=crop&w=800&q=80", description: "Crispy golden paneer fillet paired with mint mayo, tomatoes, and pickled gherkins." },
-  { id: 9, name: "Grand Maharaja Indian Thali", category: "Indian Meals", price: 329, rating: "4.9", time: "30 mins", veg: true, image: "https://images.unsplash.com/photo-1567188040759-fb8a883dc6d8?auto=format&fit=crop&w=800&q=80", description: "Complete Indian meal with paneer curry, dal makhani, jeera rice, 2 butter naans, salad & sweet." },
-  { id: 10, name: "Paneer Butter Masala & Naan", category: "Indian Meals", price: 269, rating: "4.8", time: "25 mins", veg: true, image: "https://images.unsplash.com/photo-1631452180519-c014fe946bc7?auto=format&fit=crop&w=800&q=80", description: "Velvety tomato-cashew gravy simmered with soft cottage cheese cubes and two garlic naans." },
-  { id: 11, name: "Old Delhi Butter Chicken Bowl", category: "Indian Meals", price: 299, rating: "4.9", time: "28 mins", veg: false, image: "https://images.unsplash.com/photo-1603894584373-5ac82b2ae398?auto=format&fit=crop&w=800&q=80", description: "Tandoor-charred chicken simmered in rich makhani gravy, served with fragrant jeera rice." },
-  { id: 12, name: "Belgian Chocolate Fudge Cake", category: "Desserts", price: 169, rating: "4.9", time: "15 mins", veg: true, image: "https://images.unsplash.com/photo-1612078960206-1709f1f0c969?auto=format&fit=crop&w=800&q=80", description: "Decadent dark chocolate sponge layered with silky ganache and warm chocolate drizzle." },
-  { id: 13, name: "Artisan Gelato Trio Sundae", category: "Desserts", price: 149, rating: "4.7", time: "15 mins", veg: true, image: "https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=800&q=80", description: "Three scoops of velvety vanilla, chocolate, and berry ice cream topped with roasted nuts." },
-  { id: 14, name: "Caramel Cold Brew Coffee", category: "Beverages", price: 139, rating: "4.8", time: "12 mins", veg: true, image: "https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=800&q=80", description: "Slow-steeped 18-hour cold brew poured over ice with creamy milk and caramel swirl." },
-  { id: 15, name: "Roasted Hazelnut Cappuccino", category: "Beverages", price: 129, rating: "4.7", time: "12 mins", veg: true, image: "https://images.unsplash.com/photo-1541167760496-1628856ab772?auto=format&fit=crop&w=800&q=80", description: "Freshly pulled espresso balanced with velvety steamed microfoam and roasted hazelnut." }
+  { id: 1, name: "Hyderabadi Chicken Dum Biryani", category: "Biryani", price: 299, rating: "4.9", time: "30 mins", veg: false, image: "uploads/hyderabadi-chicken-dum-biryani.jpg", description: "Fragrant basmati rice slow-cooked on dum with saffron, caramelized onions, and spiced chicken." },
+  { id: 2, name: "Royal Veg Zafrani Biryani", category: "Biryani", price: 249, rating: "4.7", time: "25 mins", veg: true, image: "uploads/royal-veg-zafrani-biryani.jpg", description: "Aromatic long-grain basmati layered with garden vegetables, cashews, mint, and raita." },
+  { id: 3, name: "Classic Margherita Pizza", category: "Pizza", price: 279, rating: "4.8", time: "25 mins", veg: true, image: "uploads/classic-margherita-pizza.jpg", description: "Hand-stretched sourdough crust topped with San Marzano tomato sauce, mozzarella, and fresh basil." },
+  { id: 4, name: "Wood-Fired Pepperoni Feast", category: "Pizza", price: 369, rating: "4.8", time: "28 mins", veg: false, image: "uploads/wood-fired-pepperoni-feast.jpg", description: "Crisp golden crust layered with smoky chicken pepperoni, extra mozzarella, and oregano." },
+  { id: 5, name: "Garden Veggie Supreme Pizza", category: "Pizza", price: 319, rating: "4.6", time: "25 mins", veg: true, image: "uploads/garden-veggie-supreme-pizza.jpg", description: "Loaded with roasted bell peppers, olives, sweet corn, mushrooms, and melted cheddar." },
+  { id: 6, name: "Signature Smash Cheeseburger", category: "Burger", price: 199, rating: "4.7", time: "20 mins", veg: false, image: "uploads/signature-smash-cheeseburger.jpg", description: "Juicy grilled patty, double cheddar melt, crisp iceberg lettuce, and smoky house sauce." },
+  { id: 7, name: "Double Decker Crispy Burger", category: "Burger", price: 239, rating: "4.8", time: "22 mins", veg: false, image: "uploads/double-decker-crispy-burger.jpg", description: "Two seasoned patties stacked with caramelized onions, jalapenos, and toasted brioche bun." },
+  { id: 8, name: "Herbed Paneer Crunch Burger", category: "Burger", price: 179, rating: "4.6", time: "18 mins", veg: true, image: "uploads/herbed-paneer-crunch-burger.jpg", description: "Crispy golden paneer fillet paired with mint mayo, tomatoes, and pickled gherkins." },
+  { id: 9, name: "Grand Maharaja Indian Thali", category: "Indian Meals", price: 329, rating: "4.9", time: "30 mins", veg: true, image: "uploads/grand-maharaja-indian-thali.jpg", description: "Complete Indian meal with paneer curry, dal makhani, jeera rice, 2 butter naans, salad & sweet." },
+  { id: 10, name: "Paneer Butter Masala & Naan", category: "Indian Meals", price: 269, rating: "4.8", time: "25 mins", veg: true, image: "uploads/paneer-butter-masala-and-naan.jpg", description: "Velvety tomato-cashew gravy simmered with soft cottage cheese cubes and two garlic naans." },
+  { id: 11, name: "Old Delhi Butter Chicken Bowl", category: "Indian Meals", price: 299, rating: "4.9", time: "28 mins", veg: false, image: "uploads/old-delhi-butter-chicken-bowl.jpg", description: "Tandoor-charred chicken simmered in rich makhani gravy, served with fragrant jeera rice." },
+  { id: 12, name: "Belgian Chocolate Fudge Cake", category: "Desserts", price: 169, rating: "4.9", time: "15 mins", veg: true, image: "uploads/belgian-chocolate-fudge-cake.jpg", description: "Decadent dark chocolate sponge layered with silky ganache and warm chocolate drizzle." },
+  { id: 13, name: "Artisan Gelato Trio Sundae", category: "Desserts", price: 149, rating: "4.7", time: "15 mins", veg: true, image: "uploads/artisan-gelato-trio-sundae.jpg", description: "Three scoops of velvety vanilla, chocolate, and berry ice cream topped with roasted nuts." },
+  { id: 14, name: "Caramel Cold Brew Coffee", category: "Beverages", price: 139, rating: "4.8", time: "12 mins", veg: true, image: "uploads/caramel-cold-brew-coffee.jpg", description: "Slow-steeped 18-hour cold brew poured over ice with creamy milk and caramel swirl." },
+  { id: 15, name: "Roasted Hazelnut Cappuccino", category: "Beverages", price: 129, rating: "4.7", time: "12 mins", veg: true, image: "uploads/roasted-hazelnut-cappuccino.jpg", description: "Freshly pulled espresso balanced with velvety steamed microfoam and roasted hazelnut." }
 ];
+
+// The customer menu is loaded from MySQL.
+// MENU_CATALOG only supplies old descriptions and images.
+let ACTIVE_MENU_CATALOG = MENU_CATALOG;
 
 const CUSTOMER_ACCOUNTS_KEY = "spiceCrustCustomers";
 const CURRENT_CUSTOMER_KEY = "spiceCrustCurrentCustomer";
 const DEMO_ORDERS_KEY = "spiceCrustDemoOrders";
 const ADMIN_SESSION_KEY = "spiceCrustAdminSession";
+const MENU_CATALOG_UPDATE_KEY = "spiceCrustMenuCatalogUpdated";
 
 const ORDER_STATUSES = ["Pending", "Preparing", "Delivered", "Cancelled"];
 
@@ -112,6 +119,62 @@ function escapeHtml(value) {
   });
 }
 
+/* ---------- Load Menu Items from MySQL ---------- */
+
+async function loadMenuCatalogFromDatabase() {
+  try {
+    const response = await fetch("admin-menu-data.php", {
+      method: "GET",
+      headers: {
+        "Accept": "application/json"
+      },
+      cache: "no-store"
+    });
+
+    if (!response.ok) {
+      throw new Error(`Menu request failed: ${response.status}`);
+    }
+
+    const result = await response.json();
+
+    if (!result.success || !Array.isArray(result.items)) {
+      throw new Error(result.message || "Invalid menu response.");
+    }
+
+    ACTIVE_MENU_CATALOG = result.items.map((item) => {
+      const id = Number(item.id);
+
+      const oldItem = MENU_CATALOG.find(
+        (existingItem) => existingItem.id === id
+      );
+
+      return {
+        id,
+        name: String(item.name || ""),
+        category: String(item.category || "Other"),
+        price: Number(item.price) || 0,
+        image: item.image || oldItem?.image || "images/food-fallback.svg",
+        description: oldItem?.description || "Freshly prepared with quality ingredients.",
+        rating: oldItem?.rating || "New",
+        time: oldItem?.time || "30 mins",
+        veg: oldItem ? oldItem.veg : null,
+        available: Number(item.available) === 1
+      };
+    });
+
+    console.log("Menu loaded from MySQL:", ACTIVE_MENU_CATALOG);
+
+    return true;
+
+  } catch (error) {
+    console.error("Database menu loading error:", error);
+
+    ACTIVE_MENU_CATALOG = [];
+
+    return false;
+  }
+}
+
 /* ---------- Customer and Admin Navigation ---------- */
 
 function initCustomerNavbar() {
@@ -175,9 +238,12 @@ function getCart() {
     if (!Array.isArray(storedCart)) return [];
 
     return storedCart.reduce((cart, storedItem) => {
-      const menuItem = MENU_CATALOG.find(
-        (item) => item.id === Number(storedItem.id)
+      const menuItem = ACTIVE_MENU_CATALOG.find(
+        (item) =>
+          item.id === Number(storedItem.id) &&
+          item.available !== false
       );
+
       const quantity = Number(storedItem.qty);
 
       if (!menuItem || !Number.isInteger(quantity) || quantity < 1) {
@@ -265,9 +331,16 @@ function showToast(message) {
 /* ---------- Add Item to Cart ---------- */
 
 function addItemToCart(itemId) {
-  const item = MENU_CATALOG.find((menuItem) => menuItem.id === Number(itemId));
+  const item = ACTIVE_MENU_CATALOG.find(
+    (menuItem) =>
+      menuItem.id === Number(itemId) &&
+      menuItem.available !== false
+  );
 
-  if (!item) return;
+  if (!item) {
+    showToast("This item is currently unavailable.");
+    return;
+  }
 
   const cart = getCart();
   const existing = cart.find((cartItem) => cartItem.id === item.id);
@@ -301,7 +374,7 @@ function copyCoupon(code) {
     navigator.clipboard.writeText(code).catch(() => {});
   }
 
-  showToast(`Coupon code <strong>${code}</strong> copied! Apply on checkout.`);
+  showToast(`Coupon code <strong>${escapeHtml(code)}</strong> copied! Apply on checkout.`);
 }
 
 /* ---------- Menu Page Rendering and Filtering ---------- */
@@ -312,9 +385,14 @@ function initMenuPage() {
   if (!menuGrid) return;
 
   const searchInput = document.getElementById("menuSearchInput");
-  const filterBtns = document.querySelectorAll(".category-filter-btn");
   const emptyState = document.getElementById("menuEmptyState");
   const resultCounter = document.getElementById("menuResultCount");
+
+  const filterContainer = document.querySelector(
+    ".category-filter-btn"
+  )?.parentElement;
+
+  let filterBtns = document.querySelectorAll(".category-filter-btn");
 
   const params = new URLSearchParams(window.location.search);
   let activeCategory = params.get("category") || "All";
@@ -330,10 +408,54 @@ function initMenuPage() {
     });
   }
 
+  function createCategoryFilters() {
+    if (!filterContainer) return;
+
+    const existingCategories = Array.from(
+      filterContainer.querySelectorAll(".category-filter-btn")
+    ).map((btn) => btn.getAttribute("data-category").toLowerCase());
+
+    const databaseCategories = [
+      ...new Set(
+        ACTIVE_MENU_CATALOG
+          .filter((item) => item.available !== false)
+          .map((item) => item.category)
+          .filter(Boolean)
+      )
+    ];
+
+    databaseCategories.forEach((category) => {
+      if (existingCategories.includes(category.toLowerCase())) return;
+
+      const button = document.createElement("button");
+
+      button.type = "button";
+      button.className = "filter-pill category-filter-btn";
+      button.setAttribute("data-category", category);
+      button.textContent = category;
+
+      filterContainer.appendChild(button);
+    });
+
+    filterBtns = document.querySelectorAll(".category-filter-btn");
+
+    filterBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        activeCategory = btn.getAttribute("data-category");
+        syncActiveButton();
+        renderMenu();
+      });
+    });
+  }
+
   function renderMenu() {
     const query = (searchInput ? searchInput.value : "").trim().toLowerCase();
 
-    const filtered = MENU_CATALOG.filter((item) => {
+    const availableItems = ACTIVE_MENU_CATALOG.filter(
+      (item) => item.available !== false
+    );
+
+    const filtered = availableItems.filter((item) => {
       const matchCategory =
         activeCategory === "All" ||
         item.category.toLowerCase() === activeCategory.toLowerCase();
@@ -366,37 +488,44 @@ function initMenuPage() {
       <div class="col">
         <div class="food-card">
           <div class="food-img-wrapper">
-            <img src="${item.image}" alt="${item.name}" loading="lazy"
+            <img src="${escapeHtml(item.image)}"
+              alt="${escapeHtml(item.name)}" loading="lazy"
               onerror="this.src='images/food-fallback.svg'">
 
-            <span class="food-badge-top">${item.category}</span>
+            <span class="food-badge-top">${escapeHtml(item.category)}</span>
 
             <span class="food-rating-badge">
-              <i class="bi bi-star-fill text-warning me-1"></i>${item.rating}
+              <i class="bi bi-star-fill text-warning me-1"></i>${escapeHtml(item.rating)}
             </span>
           </div>
 
           <div class="food-card-body">
             <div class="d-flex align-items-start justify-content-between gap-2 mb-2">
-              <h5 class="fw-bold mb-0 fs-5">${item.name}</h5>
+              <h5 class="fw-bold mb-0 fs-5">${escapeHtml(item.name)}</h5>
 
-              <span class="diet-dot ${item.veg ? "" : "non-veg"} mt-1"
-                title="${item.veg ? "Vegetarian" : "Non-Vegetarian"}"></span>
+              ${
+                item.veg === null
+                  ? ""
+                  : `<span class="diet-dot ${item.veg ? "" : "non-veg"} mt-1"
+                      title="${item.veg ? "Vegetarian" : "Non-Vegetarian"}"></span>`
+              }
             </div>
 
-            <p class="text-muted small mb-3 flex-grow-1">${item.description}</p>
+            <p class="text-muted small mb-3 flex-grow-1">
+              ${escapeHtml(item.description)}
+            </p>
 
             <div class="d-flex align-items-center justify-content-between pt-2 border-top border-light-subtle">
               <div>
-                <span class="food-price">₹${item.price}</span>
+                <span class="food-price">₹${Number(item.price).toFixed(2)}</span>
                 <small class="d-block text-muted">
-                  <i class="bi bi-clock me-1"></i>${item.time}
+                  <i class="bi bi-clock me-1"></i>${escapeHtml(item.time)}
                 </small>
               </div>
 
               <div class="d-flex gap-2">
                 <button type="button" class="btn btn-brand btn-sm px-3"
-                  onclick="addItemToCart(${item.id})">
+                  onclick="addItemToCart(${Number(item.id)})">
                   <i class="bi bi-cart-plus me-1"></i>Add to Cart
                 </button>
               </div>
@@ -407,6 +536,7 @@ function initMenuPage() {
     `).join("");
   }
 
+  // Attach events to the category buttons already in menu.php.
   filterBtns.forEach((btn) => {
     btn.addEventListener("click", () => {
       activeCategory = btn.getAttribute("data-category");
@@ -419,6 +549,19 @@ function initMenuPage() {
     searchInput.addEventListener("input", renderMenu);
   }
 
+  window.addEventListener("storage", (event) => {
+    if (event.key !== MENU_CATALOG_UPDATE_KEY) return;
+
+    loadMenuCatalogFromDatabase().then((loaded) => {
+      if (loaded) {
+        renderMenu();
+      } else {
+        showToast("The menu update could not be loaded. Please refresh the page.");
+      }
+    });
+  });
+
+  createCategoryFilters();
   syncActiveButton();
   renderMenu();
 }
@@ -460,7 +603,6 @@ function initOrderPage() {
   if (!customerEmailInput.value) customerEmailInput.value = currentCustomer.email;
   if (!customerPhoneInput.value) customerPhoneInput.value = currentCustomer.phone;
 
-  // Populate the cart summary.
   function renderCart(cart) {
     const itemSubtotal = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
     const hasItems = cart.length > 0;
@@ -470,7 +612,10 @@ function initOrderPage() {
     const total = itemSubtotal + deliveryFee + gstAmount + platformFee;
 
     cartItemsBody.innerHTML = cart.map((cartItem) => {
-      const item = MENU_CATALOG.find((menuItem) => menuItem.id === cartItem.id);
+      const item = ACTIVE_MENU_CATALOG.find(
+        (menuItem) => menuItem.id === cartItem.id
+      );
+
       if (!item) return "";
 
       return `
@@ -508,11 +653,13 @@ function initOrderPage() {
     cartItemCount.textContent = String(
       cart.reduce((count, item) => count + item.qty, 0)
     );
+
     cartItemSubtotalDisplay.textContent = formatMoney(itemSubtotal);
     cartDeliveryFeeDisplay.textContent = formatMoney(deliveryFee);
     cartGstDisplay.textContent = formatMoney(gstAmount);
     cartPlatformFeeDisplay.textContent = formatMoney(platformFee);
     cartTotalDisplay.textContent = formatMoney(total);
+
     cartFormContent.classList.toggle("d-none", cart.length === 0);
     emptyCartMessage.classList.toggle("d-none", cart.length > 0);
   }
@@ -533,15 +680,20 @@ function initOrderPage() {
         showToast("A maximum of 25 of each item can be ordered.");
         return;
       }
+
       item.qty += 1;
+
     } else if (action === "decrease") {
       if (item.qty <= 1) return;
       item.qty -= 1;
+
     } else if (action === "remove") {
       const updatedCart = cart.filter((cartItem) => cartItem.id !== itemId);
+
       saveCart(updatedCart);
       renderCart(updatedCart);
       return;
+
     } else {
       return;
     }
@@ -554,7 +706,6 @@ function initOrderPage() {
   saveCart(cart);
   renderCart(cart);
 
-  // Validate, save demo order, and submit the form to PHP.
   orderForm.addEventListener("submit", (event) => {
     if (!orderForm.checkValidity()) {
       event.preventDefault();
@@ -569,9 +720,9 @@ function initOrderPage() {
   });
 }
 
-/* ---------- My Orders Page ---------- */
+/* ---------- My Orders Page (Database) ---------- */
 
-function initMyOrdersPage() {
+async function initMyOrdersPage() {
   const tableBody = document.getElementById("ordersTableBody");
 
   if (!tableBody) return;
@@ -583,8 +734,11 @@ function initMyOrdersPage() {
     return;
   }
 
-  document.getElementById("customerProfileName").textContent = customer.name;
-  document.getElementById("customerProfilePhone").textContent = customer.phone;
+  const customerName = document.getElementById("customerProfileName");
+  const customerPhone = document.getElementById("customerProfilePhone");
+
+  if (customerName) customerName.textContent = customer.name;
+  if (customerPhone) customerPhone.textContent = customer.phone;
 
   const statusFilterBtns = document.querySelectorAll(".order-status-filter");
 
@@ -595,31 +749,90 @@ function initMyOrdersPage() {
     Cancelled: document.getElementById("cancelledOrderCount")
   };
 
-  let currentStatusFilter = "All";
+  const emptyMsg = document.getElementById("ordersEmptyMsg");
+  const emptyText = document.getElementById("ordersEmptyText");
 
-  const customerOrders = getStoredArray(DEMO_ORDERS_KEY)
-    .filter((order) => order && order.accountId === customer.accountId)
-    .map((order) => ({
-      ...order,
-      status: getOrderStatus(order.status)
+  let currentStatusFilter = "All";
+  let customerOrders = [];
+
+  tableBody.innerHTML = `
+    <tr>
+      <td colspan="6" class="text-center py-4 text-muted">
+        <span class="spinner-border spinner-border-sm me-2" role="status"
+          aria-hidden="true"></span>
+        Loading your orders...
+      </td>
+    </tr>
+  `;
+
+  try {
+    const response = await fetch(
+      `get-my-orders.php?email=${encodeURIComponent(customer.email)}`,
+      {
+        method: "GET",
+        headers: { "Accept": "application/json" },
+        cache: "no-store"
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error(`Request failed with status ${response.status}`);
+    }
+
+    const result = await response.json();
+
+    if (!result.success || !Array.isArray(result.orders)) {
+      throw new Error(result.message || "Invalid response from the server.");
+    }
+
+    customerOrders = result.orders.map((order) => ({
+      orderId: `ORD-${String(order.order_id).padStart(6, "0")}`,
+      customerName: order.customer_name || customer.name,
+      customerPhone: order.customer_phone || customer.phone,
+      foodItems: order.food_items || "No items",
+      orderDate: order.order_date || "",
+      totalAmount: formatMoney(order.grand_total),
+      status: getOrderStatus(order.order_status)
     }));
 
+  } catch (error) {
+    console.error("My Orders database error:", error);
+
+    tableBody.innerHTML = `
+      <tr>
+        <td colspan="6" class="text-center text-danger py-4">
+          Unable to load your orders. Please refresh the page and try again.
+        </td>
+      </tr>
+    `;
+
+    if (emptyMsg) emptyMsg.classList.add("d-none");
+
+    Object.values(statusCounts).forEach((element) => {
+      if (element) element.textContent = "0";
+    });
+
+    return;
+  }
+
   tableBody.innerHTML = customerOrders.map((order) => `
-    <tr data-status="${order.status}">
-      <td class="fw-bold text-primary">#${escapeHtml(order.orderId || "")}</td>
+    <tr data-status="${escapeHtml(order.status)}">
+      <td class="fw-bold text-primary">
+        #${escapeHtml(order.orderId)}
+      </td>
 
       <td>
         <div class="fw-semibold">
-          ${escapeHtml(order.customerName || customer.name)}
+          ${escapeHtml(order.customerName)}
         </div>
         <small class="text-muted">
-          ${escapeHtml(order.customerPhone || customer.phone)}
+          ${escapeHtml(order.customerPhone)}
         </small>
       </td>
 
-      <td>${escapeHtml(order.foodItems || "")}</td>
-      <td>${escapeHtml(order.orderDate || "")}</td>
-      <td class="fw-bold">${escapeHtml(order.totalAmount || "")}</td>
+      <td>${escapeHtml(order.foodItems)}</td>
+      <td>${escapeHtml(order.orderDate)}</td>
+      <td class="fw-bold">${escapeHtml(order.totalAmount)}</td>
       <td>${renderOrderStatusBadge(order.status)}</td>
     </tr>
   `).join("");
@@ -648,9 +861,6 @@ function initMyOrdersPage() {
       if (show) visibleCount++;
     });
 
-    const emptyMsg = document.getElementById("ordersEmptyMsg");
-    const emptyText = document.getElementById("ordersEmptyText");
-
     if (emptyMsg) {
       emptyMsg.classList.toggle("d-none", visibleCount > 0);
     }
@@ -664,7 +874,7 @@ function initMyOrdersPage() {
 
   statusFilterBtns.forEach((btn) => {
     btn.addEventListener("click", () => {
-      currentStatusFilter = btn.getAttribute("data-status");
+      currentStatusFilter = btn.getAttribute("data-status") || "All";
 
       statusFilterBtns.forEach((button) => button.classList.remove("active"));
 
@@ -829,7 +1039,7 @@ function initAdminDashboard() {
   const orders = getStoredArray(DEMO_ORDERS_KEY);
   const customers = getStoredArray(CUSTOMER_ACCOUNTS_KEY);
 
-  document.getElementById("adminTotalMenuItems").textContent = String(MENU_CATALOG.length);
+  document.getElementById("adminTotalMenuItems").textContent = String(ACTIVE_MENU_CATALOG.length);
   document.getElementById("adminTotalOrders").textContent = String(orders.length);
 
   document.getElementById("adminPendingOrders").textContent = String(
@@ -873,12 +1083,12 @@ function initManageMenuPage() {
 
   const menuBody = document.getElementById("manageMenuItemsBody");
 
-  menuBody.innerHTML = MENU_CATALOG.map((item) => `
+  menuBody.innerHTML = ACTIVE_MENU_CATALOG.map((item) => `
     <tr>
       <td>${item.id}</td>
       <td class="fw-semibold">${escapeHtml(item.name)}</td>
       <td>${escapeHtml(item.category)}</td>
-      <td class="fw-bold">₹${item.price.toFixed(2)}</td>
+      <td class="fw-bold">₹${Number(item.price).toFixed(2)}</td>
     </tr>
   `).join("");
 
@@ -972,15 +1182,57 @@ function copySqlSchema() {
   showToast("Complete SQL schema copied to clipboard!");
 }
 
+/* ---------- Fixed Navbar ---------- */
+
+function initFixedNavbar() {
+  const navbar = document.querySelector("body > nav.navbar-custom");
+
+  if (!navbar) return;
+
+  const updateContentOffset = () => {
+    document.body.style.setProperty(
+      "--navbar-fixed-offset",
+      `${navbar.getBoundingClientRect().height}px`
+    );
+  };
+
+  updateContentOffset();
+
+  if ("ResizeObserver" in window) {
+    const navbarResizeObserver = new ResizeObserver(updateContentOffset);
+    navbarResizeObserver.observe(navbar);
+  } else {
+    window.addEventListener("resize", updateContentOffset);
+    navbar.addEventListener("shown.bs.collapse", updateContentOffset);
+    navbar.addEventListener("hidden.bs.collapse", updateContentOffset);
+  }
+}
+
 /* ---------- Initialize All Modules on DOM Ready ---------- */
 
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", async () => {
+  initFixedNavbar();
 
-  // Redirect customers to the correct PHP login page when necessary.
   document.addEventListener("click", (event) => {
     const link = event.target.closest("a[href]");
 
-    if (!link || !/^\.?\/?order\.php(?:[?#]|$)/.test(link.getAttribute("href"))) return;
+    if (!link) return;
+
+    if (link.matches("[data-new-order-link]")) {
+      event.preventDefault();
+
+      if (getCart().length === 0) {
+        window.location.href = "menu.php";
+      } else {
+        window.location.href = getCurrentCustomer()
+          ? "order.php"
+          : getCustomerLoginUrl();
+      }
+
+      return;
+    }
+
+    if (!/^\.?\/?order\.php(?:[?#]|$)/.test(link.getAttribute("href"))) return;
 
     event.preventDefault();
 
@@ -995,6 +1247,9 @@ document.addEventListener("DOMContentLoaded", () => {
       window.location.href = "order.php";
     }
   });
+
+  // Load current menu items before initializing cart and menu pages.
+  await loadMenuCatalogFromDatabase();
 
   updateCartBadges();
 
