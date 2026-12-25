@@ -1,64 +1,35 @@
 # Spice & Crust – Online Food Order System
 
 **Developer:** Priyadarshini S A  
-**Project Type:** Full-Stack Web Application  
-**Technologies:** HTML5, CSS3, Bootstrap 5, JavaScript, PHP, MySQL
-
----
+**Project Type:** Full-stack web application
+**Technologies:** HTML5, CSS3, Bootstrap 5, JavaScript, PHP, MySQL/MariaDB
 
 ## Project Overview
 
-Spice & Crust is a responsive online food ordering web application designed to provide customers with a convenient restaurant ordering experience.
+Spice & Crust is a responsive online food ordering application. Customers can browse menu items, maintain a cart, place orders, and track their order status. The administrator dashboard supports menu, customer, and order management.
 
-The application allows customers to explore food items, add products to their cart, place orders, and track their order status. It also provides an administrative dashboard for managing menu items, customers, orders, and order statuses.
-
-The system uses PHP for server-side processing and MySQL for database management. Food menu images are uploaded and stored in the project's local `uploads` directory, while their file paths are maintained in the database.
-
-## Technologies Used
-
-- **HTML5** – Semantic webpage structure.
-- **CSS3** – Custom styling, responsive layouts, and animations.
-- **Bootstrap 5.3.3** – Responsive UI components and layout.
-- **Bootstrap Icons** – Interface icons.
-- **JavaScript** – Cart management, form interactions, menu filtering, and dynamic UI updates.
-- **PHP** – Server-side processing, validation, and database operations.
-- **MySQL** – Relational database for customers, menu items, orders, and order items.
-- **XAMPP** – Local Apache and MySQL development environment.
+The application uses PHP for server-side processing and MySQL/MariaDB for persistent data. Serve it through Apache, such as the XAMPP environment; VS Code Live Server alone is not sufficient.
 
 ## Main Features
 
 ### Customer Features
 
 - Customer registration and login.
-- Browse available food items.
-- View food images, descriptions, categories, and prices.
-- Search food items and filter by category.
-- Add multiple food items to the shopping cart.
-- Increase or decrease item quantities.
-- Remove items from the cart.
-- View order summary and billing details.
-- Place food orders with delivery information.
-- View previous orders.
-- Track order status.
+- Browse, search, and filter food items.
+- Add products and quantities to the cart, update quantities, and remove items.
+- Place orders with delivery information and view order history/status.
+- Simulated card and UPI payment flow; it does not charge real money.
 
 ### Admin Features
 
-- Admin login.
-- Admin dashboard.
-- Dashboard overview and order statistics.
-- Add new menu items.
-- Edit existing menu items.
-- Delete or deactivate menu items.
-- Upload food images.
-- View registered customers.
-- View customer orders.
-- View individual order items.
-- Update order statuses.
-- Manage admin profile information.
+- Server-authenticated admin login and dashboard.
+- Add, edit, and delete or deactivate menu items; upload food images.
+- View customer, order, and order-item data.
+- Search, sort, and paginate the Menu, Customers, Orders, and Order Items lists.
+- View record details and edit customer contact and order delivery/status details.
+- State-changing admin requests use CSRF validation.
 
 ## Billing Calculation
-
-The application calculates the final order amount using the following charges:
 
 | Description | Amount |
 |---|---:|
@@ -68,182 +39,114 @@ The application calculates the final order amount using the following charges:
 
 **Grand Total = Food Subtotal + GST + Delivery Fee + Platform Fee**
 
+## Dummy Payment Demonstration
+
+The checkout flow simulates Credit Card, Debit Card, and UPI payments. It does not use a payment gateway and does not transfer or charge real money.
+
+- Card numbers and CVV are not stored in MySQL or browser storage.
+- UPI PIN values are not requested or stored.
+- Payment attempts and status are recorded in the `payments` table.
+- The server calculates the amount from the saved order and verifies customer ownership.
+
 ## Database Structure
 
-**Database Name:** `spice_crust_db`
-
-The application uses four main relational tables.
+**Database name:** `spice_crust_db`
 
 | Table | Description |
 |---|---|
-| `customers` | Stores customer registration and account information. |
-| `menu_items` | Stores food names, categories, prices, image paths, and availability. |
-| `orders` | Stores customer order details, delivery information, billing amounts, and order status. |
-| `order_items` | Stores individual food items, quantities, and prices associated with each order. |
+| `customers` | Customer account information. |
+| `menu_items` | Food names, categories, prices, image paths, and availability. |
+| `orders` | Customer/order details, delivery information, billing amounts, and status. |
+| `order_items` | Item snapshots, quantities, and prices associated with orders. |
+| `payments` | Payment method, amount, status, and transaction reference. |
 
-### Database Relationships
+The foreign keys connect orders, order items, and payments through permanent IDs. Deleting an order follows the configured foreign-key cascades for its order items and payments. Customer/order serial numbers are display values, not relational keys.
 
-- One customer can place multiple orders.
-- One order can contain multiple order items.
-- Each order item references a menu item.
-- Foreign keys maintain relationships between the tables.
+## Customer and Order Identifiers
+
+- `customer_id` is the permanent key (for example, `CUS-10001`); `customer_number` is a recalculated display serial.
+- `order_id` is the permanent key (for example, `ORD-000001`); `order_number` is a recalculated display serial.
+- IDs are generated from the highest existing prefixed ID in the corresponding table under MySQL advisory locks. No sequence-tracking table is used.
+- For a legacy database, back it up before applying migrations. Apply `migration_string_ids_and_serial_numbers.sql`, then `migration_reorder_display_numbers.sql` and `migration_remove_identifier_sequences.sql` only as appropriate for the database's current schema.
 
 ## Food Image Management
 
-Food images are maintained in the `uploads/` directory.
-
-- Admin can upload JPG, PNG, and WEBP images.
-- PHP validates image uploads.
-- Image files are stored in the local uploads directory.
-- Image paths are saved in the MySQL `menu_items` table.
-- Customer-facing menu pages retrieve and display images using the saved database paths.
-
-## Project Folder Structure
-
-```text
-Online Food Order System/
-│
-├── index.php
-├── menu.php
-├── order.php
-├── my-orders.php
-├── login.php
-├── signup.php
-├── admin-login.php
-├── admin-dashboard.php
-│
-├── header.php
-├── navbar.php
-├── footer.php
-├── db.php
-│
-├── admin-dashboard-data.php
-├── admin-menu-data.php
-├── save-menu-item.php
-├── delete-menu-item.php
-├── get-my-orders.php
-├── update-order-status.php
-│
-├── database-plan.php
-├── spice_crust_db_schema.sql
-├── README.md
-│
-├── css/
-│   └── style.css
-│
-├── js/
-│   └── script.js
-│
-├── images/
-│   ├── brand-logo.svg
-│   └── food-fallback.svg
-│
-└── uploads/
-    └── Food menu images
-```
+Menu image files are stored under `uploads/`, and their paths are stored in the `menu_items` table. Admin uploads are restricted to JPG, PNG, and WEBP files and validated on the server. Keep customer or other private files out of this directory and out of Git.
 
 ## Installation and Setup
 
 ### Requirements
 
-- Windows operating system.
-- XAMPP.
-- Apache server.
-- MySQL database server.
-- Web browser.
-- Visual Studio Code (recommended).
+- XAMPP with Apache and MySQL/MariaDB.
+- A web browser.
 
-### Step 1: Clone or Download the Repository
+### 1. Place the project
 
-GitHub Repository:
+Clone or download the repository into XAMPP's `htdocs` directory.
 
-https://github.com/PriyadarshiniSA23/spice-crust-online-food-order-system
+### 2. Start XAMPP
 
-Place the project folder inside the XAMPP `htdocs` directory.
+Start Apache and MySQL in the XAMPP Control Panel.
 
-### Step 2: Start XAMPP
+### 3. Prepare the database
 
-Open XAMPP Control Panel and start:
+For a new local database, create `spice_crust_db` in phpMyAdmin and import `spice_crust_db_schema.sql`. Do not re-import a schema dump into an existing populated database; use the relevant migration only after checking the current schema and backing up the database.
 
-- Apache
-- MySQL
+### 4. Configure the database connection
 
-### Step 3: Create the Database
+Configure the connection in `db.php` for the local environment. Do not commit nonempty database credentials or private configuration files.
 
-1. Open phpMyAdmin.
-2. Create a database named `spice_crust_db`.
-3. Select the database.
-4. Import the provided `spice_crust_db_schema.sql` file.
-5. Verify that all four tables are created.
+### 5. Open the application
 
-### Step 4: Configure Database Connection
-
-Open `db.php` and configure the MySQL connection according to your local environment.
-
-Default XAMPP configuration:
-
-```php
-<?php
-$host = "localhost";
-$username = "root";
-$password = "";
-$database = "spice_crust_db";
-
-$conn = new mysqli($host, $username, $password, $database);
-
-if ($conn->connect_error) {
-    die("Database connection failed: " . $conn->connect_error);
-}
-
-$conn->set_charset("utf8mb4");
-?>
-```
-
-### Step 5: Run the Application
-
-Open the browser and navigate to:
+Navigate to:
 
 ```text
 http://localhost/Online%20Food%20Order%20System/index.php
 ```
 
-The Spice & Crust home page will open.
-
 ## Important Pages
 
 | Page | Purpose |
 |---|---|
-| `index.php` | Home page |
+| `index.php` | Customer homepage |
 | `menu.php` | Food menu |
-| `order.php` | Shopping cart and checkout |
+| `order.php` | Cart and checkout |
 | `my-orders.php` | Customer order history |
-| `login.php` | Customer login |
-| `signup.php` | Customer registration |
-| `admin-login.php` | Admin login |
-| `admin-dashboard.php` | Admin management dashboard |
+| `login.php` / `signup.php` | Customer authentication |
+| `admin-login.php` | Administrator sign-in |
+| `admin-dashboard.php` | Administrator dashboard |
 
-## Testing
+## Project Structure
 
-The following application functionalities have been tested:
+```text
+Online Food Order System/
+├── index.php, menu.php, order.php, my-orders.php
+├── login.php, signup.php, auth-api.php
+├── admin-login.php, admin-dashboard.php
+├── admin-auth-api.php, admin-session.php
+├── admin-dashboard-data.php, admin-list-data.php, admin-record-data.php
+├── save-menu-item.php, delete-menu-item.php
+├── update-customer.php, delete-customer.php
+├── update-order.php, update-order-status.php, delete-order.php
+├── process-payment.php, get-my-orders.php, db.php
+├── spice_crust_db_schema.sql, database-plan.php
+├── css/style.css, js/script.js
+└── images/, uploads/
+```
 
-- Database connection.
-- Customer registration and login.
-- Menu item retrieval from MySQL.
-- Food image uploads and display.
-- Admin menu Add, Edit, and Delete operations.
-- Customer order placement.
-- Saving customer, order, and order-item records.
-- Order history retrieval.
-- Admin order status updates.
-- Customer-facing menu search and category filtering.
+## Local Testing Checklist
+
+- Verify database connection and menu image display.
+- Test customer registration/login and cart/checkout flows.
+- Test dummy payment success, failure, and retry handling.
+- Test admin login, list search/sorting/pagination, record details, edits, and confirmed deletes.
+- Verify order history and admin order-status updates.
 
 ## Future Enhancements
 
-- Secure database-based admin authentication.
-- Online payment gateway integration.
+- Payment gateway integration.
 - Email and SMS order notifications.
-- Improved customer account security.
-- Deployment to a production hosting environment.
+- Production hosting and deployment.
 
 ## Developer
 
@@ -253,9 +156,4 @@ KLN College of Engineering
 
 ## Repository
 
-GitHub:  
 https://github.com/PriyadarshiniSA23/spice-crust-online-food-order-system
-
----
-
-*Spice & Crust – Bringing delicious food closer to you!* 🍕

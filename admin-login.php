@@ -50,7 +50,7 @@
           </form>
 
           <p class="text-muted small text-center mt-4 mb-0">
-            Demo login is stored in this page's frontend code and is not suitable for production use.
+            Administrator credentials are validated by the server.
           </p>
 
         </div>
@@ -62,26 +62,11 @@
 <script>
 (() => {
   const SESSION_KEY = "spiceCrustAdminSession";
-  const ADMIN_EMAIL = "admin@gmail.com";
-  const ADMIN_PASSWORD = "admin123";
 
   const form = document.getElementById("adminLoginForm");
   const alertBox = document.getElementById("adminLoginAlert");
 
-  const existingSession = (() => {
-    try {
-      return JSON.parse(localStorage.getItem(SESSION_KEY) || "null");
-    } catch (error) {
-      return null;
-    }
-  })();
-
-  if (existingSession && existingSession.adminId === "spiceCrustAdmin") {
-    window.location.replace("admin-dashboard.php");
-    return;
-  }
-
-  form.addEventListener("submit", (event) => {
+  form.addEventListener("submit", async (event) => {
     event.preventDefault();
 
     form.classList.add("was-validated");
@@ -89,29 +74,27 @@
 
     if (!form.checkValidity()) return;
 
-    const email = document.getElementById("adminLoginEmail").value.trim().toLowerCase();
-    const password = document.getElementById("adminLoginPassword").value;
-
-    if (email !== ADMIN_EMAIL || password !== ADMIN_PASSWORD) {
-      alertBox.className = "alert alert-danger rounded-3 small";
-      alertBox.textContent = "The email or password is incorrect.";
-      return;
-    }
-
     try {
-      localStorage.setItem(SESSION_KEY, JSON.stringify({
-        adminId: "spiceCrustAdmin",
-        username: "Administrator",
-        email: ADMIN_EMAIL
-      }));
+      const formData = new FormData(form);
+      formData.append("action", "login");
+      const response = await fetch("admin-auth-api.php", {
+        method: "POST",
+        credentials: "same-origin",
+        body: formData
+      });
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || "The email or password is incorrect.");
+      }
+
+      localStorage.setItem(SESSION_KEY, JSON.stringify(result.admin));
+      window.location.assign("admin-dashboard.php");
     } catch (error) {
       alertBox.className = "alert alert-danger rounded-3 small";
-      alertBox.textContent = "Could not create an admin session. Enable browser storage and try again.";
-      console.error("Could not save admin session:", error);
-      return;
+      alertBox.textContent = error.message || "Could not sign in. Try again.";
+      console.error("Admin login error:", error);
     }
-
-    window.location.assign("admin-dashboard.php");
   });
 })();
 </script>

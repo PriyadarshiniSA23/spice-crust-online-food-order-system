@@ -1,151 +1,188 @@
-
 <?php
+header('Content-Type: application/json; charset=utf-8');
+require_once 'admin-session.php';
+requireAdminSession();
+requireAdminCsrf();
 require_once 'db.php';
 
-header('Content-Type: application/json');
-
-function sendResponse($success, $message, $status = 200) {
+function menuResponse(bool $success, string $message, int $status = 200): void
+{
     http_response_code($status);
-    echo json_encode([
-        'success' => $success,
-        'message' => $message
-    ]);
+    echo json_encode(['success' => $success, 'message' => $message]);
     exit;
 }
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    sendResponse(false, 'Invalid request method.', 405);
+    menuResponse(false, 'Invalid request method.', 405);
 }
 
-$itemId = (int)($_POST['item_id'] ?? 0);
-$name = trim($_POST['name'] ?? '');
-$category = trim($_POST['category'] ?? '');
-$price = (float)($_POST['price'] ?? 0);
-$available = isset($_POST['available']) && $_POST['available'] === '1' ? 1 : 0;
+$itemIdRaw = $_POST['item_id'] ?? '';
+$name = $_POST['name'] ?? '';
+$description = $_POST['description'] ?? '';
+$category = $_POST['category'] ?? '';
+$priceRaw = $_POST['price'] ?? '';
+$availability = $_POST['available'] ?? '';
 
-if ($name === '' || $category === '' || $price <= 0) {
-    sendResponse(false, 'Please enter valid menu item details.', 400);
+if (
+    !is_string($itemIdRaw) ||
+    !is_string($name) ||
+    !is_string($description) ||
+    !is_string($category) ||
+    !is_string($priceRaw) ||
+    !is_string($availability)
+) {
+    menuResponse(false, 'Invalid menu item data.', 400);
 }
 
-// Preserve the existing image when editing without selecting a new one.
-$image = trim($_POST['image'] ?? '');
+$itemIdRaw = trim($itemIdRaw);
+$itemId = $itemIdRaw === '' ? 0 : filter_var($itemIdRaw, FILTER_VALIDATE_INT);
+$name = trim($name);
+$description = trim($description);
+$category = trim($category);
+$price = filter_var($priceRaw, FILTER_VALIDATE_FLOAT);
 
-if ($itemId > 0 && $image === '') {
-    $oldStmt = $conn->prepare(
-        "SELECT image FROM menu_items WHERE item_id = ?"
-    );
+if (
+    $itemId === false ||
+    $itemId < 0 ||
+    $name === '' ||
+    strlen($name) > 150 ||
+    strlen($description) > 2000 ||
+    $category === '' ||
+    strlen($category) > 100 ||
+    $price === false ||
+    !is_finite((float)$price) ||
+    $price <= 0 ||
+    $price > 99999999.99 ||
+    !in_array($availability, ['0', '1'], true)
+) {
+    menuResponse(false, 'Please enter valid menu item details.', 400);
+}
 
-    $oldStmt->bind_param("i", $itemId);
-    $oldStmt->execute();
-    $oldResult = $oldStmt->get_result();
+$descriptionValue = $description === '' ? null : $description;
+$imagePath = null;
+$uploadedPath = null;
 
-    if ($oldRow = $oldResult->fetch_assoc()) {
-        $image = $oldRow['image'] ?? '';
+try {
+    if ($itemId > 0) {
+        $existingStmt = $conn->prepare('SELECT item_id FROM menu_items WHERE item_id = ?');
+        $existingStmt->bind_param('i', $itemId);
+        $existingStmt->execute();
+        $existing = $existingStmt->get_result()->fetch_assoc();
+        $existingStmt->close();
+        if (!$existing) {
+            menuResponse(false, 'Menu item not found.', 404);
+        }
+    }
+
+    if (isset($_FILES['image_file']) &&
+        $_FILES['image_file']['error'] !== UPLOAD_ERR_NO_FILE) {
+        if ($_FILES['image_file']['error'] !== UPLOAD_ERR_OK) {
+            menuResponse(false, 'Image upload failed. Please try again.', 400);
+        }
+        if ($_FILES['image_file']['size'] > 5 * 1024 * 1024) {
+            menuResponse(false, 'Image size must be 5 MB or less.', 400);
+        }
+
+        $allowedTypes = [
+            'image/jpeg' => 'jpg',
+            'image/png' => 'png',
+            'image/webp' => 'webp'
+        ];
+        $fileInfo = new finfo(FILEINFO_MIME_TYPE);
+        $mimeType = $fileInfo->file($_FILES['image_file']['tmp_name']);
+        if (!isset($allowedTypes[$mimeType])) {
+            menuResponse(false, 'Only JPG, PNG, and WEBP images are allowed.', 400);
+        }
+
+        $uploadDirectory = __DIR__ . '/uploads/';
+        if (!is_dir($uploadDirectory) || !is_writable($uploadDirectory)) {
+            menuResponse(false, 'The uploads folder is not writable.', 500);
+        }
+
+        $fileName = 'food_' . bin2hex(random_bytes(12)) . '.' . $allowedTypes[$mimeType];
+        $uploadedPath = $uploadDirectory . $fileName;
+        if (!move_uploaded_file($_FILES['image_file']['tmp_name'], $uploadedPath)) {
+            menuResponse(false, 'Could not save the uploaded image.', 500);
+        }
+        $imagePath = 'uploads/' . $fileName;
+    }
+
+    if ($itemId > 0) {
+        if ($uploadedPath !== null) {
+            $stmt = $conn->prepare(
+                'UPDATE menu_items
+                 SET item_name = ?, description = ?, category = ?, price = ?,
+                     image = ?, is_available = ?
+                 WHERE item_id = ?'
+            );
+            $stmt->bind_param(
+                'sssdsii',
+                $name,
+                $descriptionValue,
+                $category,
+                $price,
+                $imagePath,
+                $availability,
+                $itemId
+            );
+        } else {
+            $stmt = $conn->prepare(
+                'UPDATE menu_items
+                 SET item_name = ?, description = ?, category = ?, price = ?,
+                     is_available = ?
+                 WHERE item_id = ?'
+            );
+            $stmt->bind_param(
+                'sssdii',
+                $name,
+                $descriptionValue,
+                $category,
+                $price,
+                $availability,
+                $itemId
+            );
+        }
     } else {
-        $oldStmt->close();
-        sendResponse(false, 'Menu item not found.', 404);
+        $stmt = $conn->prepare(
+            'INSERT INTO menu_items
+             (item_name, description, category, price, image, is_available)
+             VALUES (?, ?, ?, ?, ?, ?)'
+        );
+        $stmt->bind_param(
+            'sssdsi',
+            $name,
+            $descriptionValue,
+            $category,
+            $price,
+            $imagePath,
+            $availability
+        );
     }
 
-    $oldStmt->close();
-}
-
-// Handle a newly uploaded image.
-if (isset($_FILES['image_file']) &&
-    $_FILES['image_file']['error'] !== UPLOAD_ERR_NO_FILE) {
-
-    if ($_FILES['image_file']['error'] !== UPLOAD_ERR_OK) {
-        sendResponse(false, 'Image upload failed. Please try again.', 400);
+    if (!$stmt->execute()) {
+        $errorCode = $stmt->errno;
+        $stmt->close();
+        if ($uploadedPath !== null && is_file($uploadedPath)) {
+            unlink($uploadedPath);
+        }
+        if ($errorCode === 1062) {
+            menuResponse(false, 'A menu item with this name already exists.', 409);
+        }
+        menuResponse(false, 'Could not save the menu item.', 500);
     }
 
-    $maxSize = 5 * 1024 * 1024;
-
-    if ($_FILES['image_file']['size'] > $maxSize) {
-        sendResponse(false, 'Image size must be below 5 MB.', 400);
-    }
-
-    $allowedTypes = [
-        'image/jpeg' => 'jpg',
-        'image/png'  => 'png',
-        'image/webp' => 'webp'
-    ];
-
-    $fileInfo = new finfo(FILEINFO_MIME_TYPE);
-    $mimeType = $fileInfo->file($_FILES['image_file']['tmp_name']);
-
-    if (!isset($allowedTypes[$mimeType])) {
-        sendResponse(false, 'Only JPG, PNG, and WEBP images are allowed.', 400);
-    }
-
-    $uploadDirectory = __DIR__ . '/uploads/';
-
-    if (!is_dir($uploadDirectory) ||
-        !is_writable($uploadDirectory)) {
-        sendResponse(false, 'The uploads folder is not writable.', 500);
-    }
-
-    $extension = $allowedTypes[$mimeType];
-    $fileName = 'food_' . bin2hex(random_bytes(12)) . '.' . $extension;
-
-    if (!move_uploaded_file(
-        $_FILES['image_file']['tmp_name'],
-        $uploadDirectory . $fileName
-    )) {
-        sendResponse(false, 'Could not save the uploaded image.', 500);
-    }
-
-    $image = 'uploads/' . $fileName;
-}
-
-// Update an existing menu item.
-if ($itemId > 0) {
-
-    $stmt = $conn->prepare(
-        "UPDATE menu_items
-         SET item_name = ?, category = ?, price = ?,
-             image = ?, is_available = ?
-         WHERE item_id = ?"
-    );
-
-    $stmt->bind_param(
-        "ssdsii",
-        $name,
-        $category,
-        $price,
-        $image,
-        $available,
-        $itemId
-    );
-
-} else {
-
-    // Insert a new menu item.
-    $stmt = $conn->prepare(
-        "INSERT INTO menu_items
-         (item_name, category, price, image, is_available)
-         VALUES (?, ?, ?, ?, ?)"
-    );
-
-    $stmt->bind_param(
-        "ssdsi",
-        $name,
-        $category,
-        $price,
-        $image,
-        $available
-    );
-}
-
-if ($stmt->execute()) {
     $stmt->close();
-    sendResponse(true, 'Menu item saved successfully.');
+    menuResponse(
+        true,
+        $itemId > 0 ? 'Menu item updated successfully.' : 'Menu item added successfully.'
+    );
+} catch (Throwable $error) {
+    if ($uploadedPath !== null && is_file($uploadedPath)) {
+        unlink($uploadedPath);
+    }
+    if ($error instanceof mysqli_sql_exception && (int)$error->getCode() === 1062) {
+        menuResponse(false, 'A menu item with this name already exists.', 409);
+    }
+    error_log('Menu save error: ' . $error->getMessage());
+    menuResponse(false, 'Could not save the menu item.', 500);
 }
-
-$error = $stmt->error;
-$stmt->close();
-
-if ($conn->errno === 1062) {
-    sendResponse(false, 'A menu item with this name already exists.', 409);
-}
-
-sendResponse(false, 'Database error: ' . $error, 500);
-?>

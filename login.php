@@ -38,8 +38,8 @@
 
             <div class="mb-4">
               <label for="customerLoginPassword" class="form-label fw-semibold">Password</label>
-              <input type="password" class="form-control" id="customerLoginPassword" autocomplete="current-password" required>
-              <div class="invalid-feedback">Enter your password.</div>
+              <input type="password" class="form-control" id="customerLoginPassword" minlength="6" autocomplete="current-password" required>
+              <div class="invalid-feedback">Enter a password with at least 6 characters.</div>
             </div>
 
             <button type="submit" class="btn btn-brand w-100">
@@ -53,7 +53,7 @@
           </p>
 
           <p class="text-muted small text-center mb-0">
-            Demo account details are stored in this browser only. Do not reuse a sensitive password.
+            Use a demo password for this academic project. Do not reuse a sensitive password.
           </p>
 
         </div>
