@@ -2,9 +2,19 @@
 <?php
 header('Content-Type: application/json');
 
+session_start();
 require_once 'db.php';
 
-$email = trim($_GET['email'] ?? '');
+if (!isset($_SESSION['customer_id'], $_SESSION['customer_email'])) {
+    http_response_code(401);
+    echo json_encode([
+        'success' => false,
+        'message' => 'Please log in again.'
+    ]);
+    exit;
+}
+
+$email = $_SESSION['customer_email'];
 
 if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
     http_response_code(400);
@@ -15,9 +25,37 @@ if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
     exit;
 }
 
+try {
+    $conn->begin_transaction();
+    resequenceDisplayNumbers($conn, 'customers');
+    resequenceDisplayNumbers($conn, 'orders');
+    $conn->commit();
+} catch (Throwable $error) {
+    $conn->rollback();
+    error_log('Order display-number refresh error: ' . $error->getMessage());
+    http_response_code(500);
+    echo json_encode([
+        'success' => false,
+        'message' => 'Unable to retrieve orders.'
+    ]);
+    exit;
+}
+
+$customerStmt = $conn->prepare(
+    "SELECT customer_number
+     FROM customers
+     WHERE customer_id = ?
+     LIMIT 1"
+);
+$customerStmt->bind_param('s', $_SESSION['customer_id']);
+$customerStmt->execute();
+$customerRow = $customerStmt->get_result()->fetch_assoc();
+$customerStmt->close();
+
 $sql = "
     SELECT
         o.order_id,
+        o.order_number,
         o.customer_name,
         o.customer_phone,
         DATE_FORMAT(o.created_at, '%d %b %Y') AS order_date,
@@ -31,8 +69,8 @@ $sql = "
     FROM orders o
     LEFT JOIN order_items oi ON o.order_id = oi.order_id
     WHERE o.customer_email = ?
-    GROUP BY o.order_id
-    ORDER BY o.created_at DESC
+    GROUP BY o.order_id, o.order_number
+    ORDER BY o.created_at DESC, o.order_id DESC
 ";
 
 $stmt = $conn->prepare($sql);
@@ -69,6 +107,8 @@ $stmt->close();
 
 echo json_encode([
     'success' => true,
+    'customer_id' => (string)$_SESSION['customer_id'],
+    'customer_number' => (int)($customerRow['customer_number'] ?? 0),
     'orders' => $orders
 ]);
 

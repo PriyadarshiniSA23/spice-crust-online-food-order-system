@@ -2,6 +2,9 @@
 <?php
 header('Content-Type: application/json; charset=utf-8');
 
+require_once 'admin-session.php';
+requireAdminSession();
+requireAdminCsrf();
 require_once 'db.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -13,12 +16,14 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     exit;
 }
 
-$orderId = filter_input(INPUT_POST, 'order_id', FILTER_VALIDATE_INT);
-$status = trim($_POST['status'] ?? '');
+$orderId = $_POST['order_id'] ?? '';
+$status = $_POST['status'] ?? '';
+$orderId = is_string($orderId) ? trim($orderId) : '';
+$status = is_string($status) ? trim($status) : '';
 
-$allowedStatuses = ['Pending', 'Preparing', 'Delivered', 'Cancelled'];
+$allowedStatuses = ['Pending', 'Confirmed', 'Preparing', 'Delivered', 'Cancelled'];
 
-if (!$orderId || !in_array($status, $allowedStatuses, true)) {
+if (!preg_match('/^ORD-[0-9]{6,}$/', $orderId) || !in_array($status, $allowedStatuses, true)) {
     http_response_code(400);
     echo json_encode([
         'success' => false,
@@ -32,7 +37,7 @@ try {
         "UPDATE orders SET order_status = ? WHERE order_id = ?"
     );
 
-    $stmt->bind_param("si", $status, $orderId);
+    $stmt->bind_param("ss", $status, $orderId);
     $stmt->execute();
 
     if ($stmt->affected_rows === 0) {
@@ -40,7 +45,7 @@ try {
             "SELECT order_id FROM orders WHERE order_id = ?"
         );
 
-        $check->bind_param("i", $orderId);
+        $check->bind_param("s", $orderId);
         $check->execute();
 
         $exists = $check->get_result()->num_rows > 0;

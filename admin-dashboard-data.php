@@ -1,95 +1,68 @@
-
 <?php
 header('Content-Type: application/json; charset=utf-8');
-
+require_once 'admin-session.php';
+requireAdminSession();
 require_once 'db.php';
 
 try {
-    // Fetch customers and their latest delivery address
-    $customersQuery = "
-        SELECT
-            c.customer_id,
-            c.full_name,
-            c.email,
-            c.phone,
-            (
-                SELECT o.delivery_address
-                FROM orders o
-                WHERE o.customer_id = c.customer_id
-                ORDER BY o.created_at DESC, o.order_id DESC
-                LIMIT 1
-            ) AS address
-        FROM customers c
-        ORDER BY c.created_at DESC
-    ";
-
-    $customersResult = $conn->query($customersQuery);
-
-    $customers = [];
-
-    while ($row = $customersResult->fetch_assoc()) {
-        $customers[] = $row;
+    $summary = [];
+    foreach ([
+        'totalMenuItems' => 'menu_items',
+        'totalCustomers' => 'customers',
+        'totalOrders' => 'orders'
+    ] as $key => $table) {
+        $result = $conn->query("SELECT COUNT(*) AS total FROM `$table`");
+        if (!$result) {
+            throw new RuntimeException('Could not load dashboard totals.');
+        }
+        $summary[$key] = (int)$result->fetch_assoc()['total'];
+        $result->free();
     }
 
-    // Fetch all orders
-    $ordersQuery = "
-        SELECT
-            order_id,
-            customer_id,
-            customer_name,
-            customer_email,
-            customer_phone,
-            delivery_address,
-            grand_total,
-            order_status,
-            created_at
-        FROM orders
-        ORDER BY created_at DESC, order_id DESC
-    ";
+    $pendingResult = $conn->query(
+        "SELECT COUNT(*) AS total FROM orders WHERE order_status = 'Pending'"
+    );
+    if (!$pendingResult) {
+        throw new RuntimeException('Could not load pending order total.');
+    }
+    $summary['pendingOrders'] = (int)$pendingResult->fetch_assoc()['total'];
+    $pendingResult->free();
 
-    $ordersResult = $conn->query($ordersQuery);
-
-    $orders = [];
-
-    while ($row = $ordersResult->fetch_assoc()) {
-        $orders[] = $row;
+    $recentResult = $conn->query(
+        "SELECT o.order_number, o.order_id, o.customer_name,
+                o.grand_total, o.order_status, o.created_at,
+                COALESCE((
+                    SELECT GROUP_CONCAT(
+                        CONCAT(oi.item_name, ' (x', oi.quantity, ')')
+                        ORDER BY oi.order_item_id SEPARATOR ', '
+                    )
+                    FROM order_items oi
+                    WHERE oi.order_id = o.order_id
+                ), '') AS items
+         FROM orders o
+         ORDER BY o.created_at DESC, o.order_id DESC
+         LIMIT 5"
+    );
+    if (!$recentResult) {
+        throw new RuntimeException('Could not load recent orders.');
     }
 
-    // Fetch all individual order items
-    $itemsQuery = "
-        SELECT
-            order_id,
-            item_name,
-            quantity,
-            unit_price,
-            line_total
-        FROM order_items
-        ORDER BY order_item_id DESC
-    ";
-
-    $itemsResult = $conn->query($itemsQuery);
-
-    $orderItems = [];
-
-    while ($row = $itemsResult->fetch_assoc()) {
-        $orderItems[] = $row;
+    $recentOrders = [];
+    while ($row = $recentResult->fetch_assoc()) {
+        $recentOrders[] = $row;
     }
+    $recentResult->free();
 
     echo json_encode([
         'success' => true,
-        'customers' => $customers,
-        'orders' => $orders,
-        'orderItems' => $orderItems
+        'summary' => $summary,
+        'recentOrders' => $recentOrders
     ]);
-
 } catch (Throwable $error) {
     http_response_code(500);
-
-    error_log('Admin dashboard data error: ' . $error->getMessage());
-
+    error_log('Admin dashboard summary error: ' . $error->getMessage());
     echo json_encode([
         'success' => false,
-        'message' => 'Unable to load dashboard data.'
+        'message' => 'Unable to load dashboard summary.'
     ]);
 }
-?>

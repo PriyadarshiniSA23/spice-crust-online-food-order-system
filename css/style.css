@@ -560,6 +560,11 @@ body > nav.navbar-custom {
   color: #856404;
 }
 
+.status-confirmed {
+  background-color: #d1e7dd;
+  color: #0f5132;
+}
+
 .status-preparing {
   background-color: #cfe2ff;
   color: #084298;
@@ -618,6 +623,78 @@ body > nav.navbar-custom {
   border-color: rgba(255, 248, 240, 0.14);
 }
 
+.admin-sort-button {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--pure-white);
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.admin-sort-button:hover,
+.admin-sort-button:focus-visible {
+  color: var(--pure-white);
+}
+
+.admin-sort-button:focus-visible {
+  outline: 2px solid var(--accent-amber);
+  outline-offset: 3px;
+}
+
+.admin-sort-button::after {
+  content: attr(data-sort-indicator);
+  color: var(--primary-orange);
+}
+
+.admin-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1rem;
+}
+
+.admin-pagination .page-link {
+  color: var(--primary-orange);
+}
+
+.admin-pagination .page-item.active .page-link {
+  border-color: var(--primary-orange);
+  background-color: var(--primary-orange);
+  color: var(--pure-white);
+}
+
+.admin-detail-image {
+  max-height: 320px;
+  object-fit: contain;
+}
+
+.admin-menu-table {
+  min-width: 1050px;
+  table-layout: fixed;
+}
+
+.admin-menu-image-column { width: 8%; }
+.admin-menu-name-column { width: 23%; }
+.admin-menu-category-column { width: 14%; }
+.admin-menu-price-column { width: 11%; }
+.admin-menu-availability-column { width: 14%; }
+.admin-menu-created-column { width: 16%; }
+.admin-menu-actions-column { width: 14%; }
+
+.admin-menu-image-preview {
+  display: block;
+  width: min(100%, 300px);
+  height: 180px;
+  object-fit: contain;
+  border-radius: 0.75rem;
+  background-color: var(--cream-soft);
+}
+
 /* ---------- Responsive Tweaks ---------- */
 @media (max-width: 767.98px) {
   .hero-section {
@@ -632,5 +709,10 @@ body > nav.navbar-custom {
   .btn-outline-brand,
   .btn-cream {
     min-height: 44px;
+  }
+
+  .admin-pagination {
+    align-items: flex-start;
+    flex-direction: column;
   }
 }

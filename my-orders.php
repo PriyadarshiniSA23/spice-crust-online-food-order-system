@@ -19,6 +19,8 @@
           <p class="mb-0 opacity-75">
             Orders for <strong id="customerProfileName"></strong>
             <span class="mx-1">·</span><span id="customerProfilePhone"></span>
+            <span class="mx-1">·</span>Customer ID:
+            <strong id="customerProfileId"></strong>
           </p>
         </div>
 
@@ -83,6 +85,7 @@
         <div class="d-flex flex-wrap gap-2">
           <button type="button" class="filter-pill order-status-filter active" data-status="All">All</button>
           <button type="button" class="filter-pill order-status-filter" data-status="Pending">Pending</button>
+          <button type="button" class="filter-pill order-status-filter" data-status="Confirmed">Confirmed</button>
           <button type="button" class="filter-pill order-status-filter" data-status="Preparing">Preparing</button>
           <button type="button" class="filter-pill order-status-filter" data-status="Delivered">Delivered</button>
           <button type="button" class="filter-pill order-status-filter" data-status="Cancelled">Cancelled</button>
@@ -95,6 +98,7 @@
           <table class="table table-hover table-custom mb-0">
             <thead>
               <tr>
+                <th scope="col">Order Number</th>
                 <th scope="col">Order ID</th>
                 <th scope="col">Customer</th>
                 <th scope="col">Food Items</th>

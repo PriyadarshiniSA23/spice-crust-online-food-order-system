@@ -1,5 +1,17 @@
 
 <?php
+session_start();
+
+if (!isset($_SESSION['customer_id'], $_SESSION['customer_email'])) {
+    header('Location: login.php?returnTo=order.php&reason=authRequired');
+    exit;
+}
+
+if (empty($_SESSION['csrf_token'])) {
+    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+}
+$csrfToken = $_SESSION['csrf_token'];
+
 require_once 'db.php';
 
 /*
@@ -41,9 +53,9 @@ $orderMessage = "";
 $orderData = [];
 
 $formValues = [
-    "name" => "",
-    "email" => "",
-    "phone" => "",
+    "name" => $_SESSION['customer_name'] ?? "",
+    "email" => $_SESSION['customer_email'] ?? "",
+    "phone" => $_SESSION['customer_phone'] ?? "",
     "address" => ""
 ];
 
@@ -87,6 +99,10 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
 
         $orderMessage = "Please enter a valid email address.";
+
+    } elseif (strcasecmp($email, (string)$_SESSION["customer_email"]) !== 0) {
+
+        $orderMessage = "Please use the email address for your logged-in account.";
 
     } else {
 
@@ -199,9 +215,15 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                     2
                 );
 
-                try {
+                $orderIdentifierLockAcquired = false;
+                $orderTransactionStarted = false;
 
+                try {
+                    acquireAdvisoryLock($conn, "spice_crust_order_id_generation");
+                    $orderIdentifierLockAcquired = true;
                     $conn->begin_transaction();
+                    $orderTransactionStarted = true;
+                    $databaseOrderId = generateOrderIdentifier($conn);
 
                     /*
                      * STEP 5: SAVE CUSTOMER DETAILS
@@ -210,35 +232,33 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                      * customer's name and phone number.
                      */
 
-                    $customerSql = "
-                        INSERT INTO customers (full_name, email, phone)
-                        VALUES (?, ?, ?)
-                        ON DUPLICATE KEY UPDATE
-                            customer_id = LAST_INSERT_ID(customer_id),
-                            full_name = VALUES(full_name),
-                            phone = VALUES(phone)
-                    ";
+                    $customerId = (string)$_SESSION["customer_id"];
 
-                    $customerStmt = $conn->prepare($customerSql);
+                    $customerStmt = $conn->prepare(
+                        "UPDATE customers
+                         SET full_name = ?, phone = ?
+                         WHERE customer_id = ? AND email = ?"
+                    );
 
                     if (!$customerStmt) {
                         throw new Exception("Could not prepare customer statement.");
                     }
 
                     $customerStmt->bind_param(
-                        "sss",
+                        "ssss",
                         $name,
-                        $email,
-                        $phone
+                        $phone,
+                        $customerId,
+                        $email
                     );
 
                     if (!$customerStmt->execute()) {
                         throw new Exception("Could not save customer details.");
                     }
 
-                    $customerId = (int)$conn->insert_id;
-
                     $customerStmt->close();
+                    $_SESSION["customer_name"] = $name;
+                    $_SESSION["customer_phone"] = $phone;
 
 
                     /*
@@ -249,6 +269,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
                     $orderSql = "
                         INSERT INTO orders (
+                            order_id,
+                            order_number,
                             customer_id,
                             customer_name,
                             customer_email,
@@ -261,7 +283,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                             grand_total,
                             order_status
                         )
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        VALUES (?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     ";
 
                     $orderStmt = $conn->prepare($orderSql);
@@ -271,7 +293,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                     }
 
                     $orderStmt->bind_param(
-                        "issssddddds",
+                        "ssssssddddds",
+                        $databaseOrderId,
                         $customerId,
                         $name,
                         $email,
@@ -288,8 +311,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                     if (!$orderStmt->execute()) {
                         throw new Exception("Could not save order details.");
                     }
-
-                    $databaseOrderId = (int)$conn->insert_id;
 
                     $orderStmt->close();
 
@@ -325,7 +346,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                         $lineTotal = (float)$item["subtotal"];
 
                         $orderItemStmt->bind_param(
-                            "iisdid",
+                            "sisdid",
                             $databaseOrderId,
                             $itemId,
                             $itemName,
@@ -342,6 +363,25 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                     }
 
                     $orderItemStmt->close();
+                    resequenceDisplayNumbers($conn, "orders");
+
+                    $serialStmt = $conn->prepare(
+                        "SELECT order_number
+                         FROM orders
+                         WHERE order_id = ?"
+                    );
+                    if (!$serialStmt) {
+                        throw new Exception("Could not retrieve the order number.");
+                    }
+                    $serialStmt->bind_param("s", $databaseOrderId);
+                    $serialStmt->execute();
+                    $serialRow = $serialStmt->get_result()->fetch_assoc();
+                    $serialStmt->close();
+
+                    if (!$serialRow) {
+                        throw new Exception("Could not retrieve the saved order.");
+                    }
+                    $databaseOrderNumber = (int)$serialRow["order_number"];
 
 
                     /*
@@ -352,6 +392,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                      */
 
                     $conn->commit();
+                    $orderTransactionStarted = false;
 
 
                     /*
@@ -359,12 +400,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                      */
 
                     $orderData = [
-                        "orderId" => "ORD-" . str_pad(
-                            (string)$databaseOrderId,
-                            6,
-                            "0",
-                            STR_PAD_LEFT
-                        ),
+                        "orderId" => $databaseOrderId,
+                        "orderNumber" => $databaseOrderNumber,
+                        "databaseId" => $databaseOrderId,
                         "name" => $name,
                         "email" => $email,
                         "phone" => $phone,
@@ -380,14 +418,15 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                     ];
 
                 } catch (Throwable $error) {
-
-                    try {
-                        $conn->rollback();
-                    } catch (Throwable $rollbackError) {
-                        error_log(
-                            "Order rollback failed: " .
-                            $rollbackError->getMessage()
-                        );
+                    if ($orderTransactionStarted) {
+                        try {
+                            $conn->rollback();
+                        } catch (Throwable $rollbackError) {
+                            error_log(
+                                "Order rollback failed: " .
+                                $rollbackError->getMessage()
+                            );
+                        }
                     }
 
                     error_log(
@@ -398,6 +437,17 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                     $orderMessage = "We could not save your order. Please try again.";
 
                     $orderData = [];
+                } finally {
+                    if ($orderIdentifierLockAcquired) {
+                        try {
+                            releaseAdvisoryLock($conn, "spice_crust_order_id_generation");
+                        } catch (Throwable $releaseError) {
+                            error_log(
+                                "Order ID lock release failed: " .
+                                $releaseError->getMessage()
+                            );
+                        }
+                    }
                 }
             }
         }
@@ -438,8 +488,28 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
                 <h4 class="fw-bold">
                     <i class="bi bi-check-circle-fill me-2"></i>
-                    Order Submitted Successfully!
+                    Order Ready for Simulated Payment
                 </h4>
+
+                <p class="mb-1">
+                    <strong>Customer ID:</strong>
+
+                    <?= htmlspecialchars(
+                        (string)$_SESSION["customer_id"],
+                        ENT_QUOTES,
+                        "UTF-8"
+                    ) ?>
+                </p>
+
+                <p class="mb-1">
+                    <strong>Order Number:</strong>
+
+                    <?= htmlspecialchars(
+                        (string)$orderData["orderNumber"],
+                        ENT_QUOTES,
+                        "UTF-8"
+                    ) ?>
+                </p>
 
                 <p class="mb-1">
                     <strong>Order ID:</strong>
@@ -634,17 +704,12 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 </div>
 
                 <p class="mb-0 text-muted small mt-3">
-                    Your order and food item details have been saved successfully in our database.
+                    Your order and food item details are saved as Pending. Complete the simulated payment to confirm the order.
                 </p>
 
             </div>
 
         </div>
-
-        <script>
-          localStorage.removeItem("spiceCrustCart");
-          localStorage.removeItem("selectedOrderItemId");
-        </script>
 
     <?php endif; ?>
 
@@ -733,6 +798,12 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                               class="needs-validation"
                               novalidate>
 
+                            <input type="hidden" id="paymentCsrfToken"
+                                   value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+                            <?php if (!empty($orderData)): ?>
+                                <input type="hidden" id="pendingPaymentOrderId"
+                                       value="<?= htmlspecialchars($orderData["databaseId"], ENT_QUOTES, "UTF-8") ?>">
+                            <?php endif; ?>
 
                             <div class="row g-3">
 
@@ -879,7 +950,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                                             class="btn btn-brand btn-lg w-100 py-3">
 
                                         <i class="bi bi-bag-check-fill me-2"></i>
-                                        Place Order
+                                        Proceed to Payment
 
                                     </button>
 
@@ -1031,6 +1102,159 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
 </main>
 
+<!-- Dummy Payment Modal -->
+<div class="modal fade"
+     id="dummyPaymentModal"
+     tabindex="-1"
+     aria-labelledby="dummyPaymentModalLabel"
+     aria-hidden="true"
+     data-bs-backdrop="static"
+     data-bs-keyboard="false">
+
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content rounded-4 border-0 shadow-lg">
+            <div class="modal-header border-0 pb-0">
+                <div>
+                    <span class="section-eyebrow">Academic Demo</span>
+                    <h3 id="dummyPaymentModalLabel" class="fw-bold mb-0">Simulated Payment</h3>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <div class="modal-body p-4">
+                <div id="paymentDemoAlert"
+                     class="alert alert-info border-0 rounded-3 small"
+                     role="alert">
+                    <i class="bi bi-shield-check me-2"></i>
+                    This is a simulated demo payment. No real money will be transferred or charged.
+                </div>
+
+                <div id="paymentFailureAlert"
+                     class="alert alert-danger d-none rounded-3 small"
+                     role="alert"></div>
+
+                <div id="paymentFormSection">
+                    <?php if (!empty($orderData)): ?>
+                        <div class="d-flex justify-content-between align-items-center mb-3 p-3 rounded-4 bg-light">
+                            <div>
+                                <span class="text-muted small d-block">Order Number</span>
+                                <strong><?= htmlspecialchars((string)$orderData["orderNumber"], ENT_QUOTES, "UTF-8") ?></strong>
+                            </div>
+                            <div>
+                                <span class="text-muted small d-block">Order ID</span>
+                                <strong><?= htmlspecialchars($orderData["orderId"], ENT_QUOTES, "UTF-8") ?></strong>
+                            </div>
+                            <div class="text-end">
+                                <span class="text-muted small d-block">Amount Due</span>
+                                <strong class="text-danger">₹<?= number_format($orderData["totalAmount"], 2) ?></strong>
+                            </div>
+                        </div>
+                    <?php endif; ?>
+
+                    <div class="nav nav-pills gap-2 mb-4" id="paymentMethodTabs" role="tablist">
+                        <button type="button" class="nav-link active" data-payment-method="Credit Card">
+                            <i class="bi bi-credit-card me-1"></i>Credit Card
+                        </button>
+                        <button type="button" class="nav-link" data-payment-method="Debit Card">
+                            <i class="bi bi-credit-card-2-front me-1"></i>Debit Card
+                        </button>
+                        <button type="button" class="nav-link" data-payment-method="UPI">
+                            <i class="bi bi-phone me-1"></i>UPI
+                        </button>
+                    </div>
+
+                    <div id="cardPaymentFields">
+                        <div class="row g-3">
+                            <div class="col-12">
+                                <label for="demoCardholderName" class="form-label fw-semibold">Cardholder Name</label>
+                                <input type="text" class="form-control" id="demoCardholderName" autocomplete="off">
+                            </div>
+                            <div class="col-12">
+                                <label for="demoCardNumber" class="form-label fw-semibold">Card Number</label>
+                                <input type="text" class="form-control" id="demoCardNumber"
+                                       inputmode="numeric" autocomplete="off" maxlength="23"
+                                       placeholder="Example: 4242 4242 4242 4242">
+                            </div>
+                            <div class="col-md-4">
+                                <label for="demoExpiryMonth" class="form-label fw-semibold">Expiry Month</label>
+                                <select class="form-select" id="demoExpiryMonth">
+                                    <option value="">Month</option>
+                                    <?php for ($month = 1; $month <= 12; $month++): ?>
+                                        <option value="<?= $month ?>"><?= str_pad((string)$month, 2, "0", STR_PAD_LEFT) ?></option>
+                                    <?php endfor; ?>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label for="demoExpiryYear" class="form-label fw-semibold">Expiry Year</label>
+                                <select class="form-select" id="demoExpiryYear">
+                                    <option value="">Year</option>
+                                    <?php $currentYear = (int)date("Y"); ?>
+                                    <?php for ($year = $currentYear; $year <= $currentYear + 12; $year++): ?>
+                                        <option value="<?= $year ?>"><?= $year ?></option>
+                                    <?php endfor; ?>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label for="demoCvv" class="form-label fw-semibold">CVV</label>
+                                <input type="password" class="form-control" id="demoCvv"
+                                       inputmode="numeric" autocomplete="off" maxlength="3"
+                                       placeholder="3 digits">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="upiPaymentFields" class="d-none">
+                        <label for="demoUpiId" class="form-label fw-semibold">UPI ID</label>
+                        <input type="text" class="form-control" id="demoUpiId"
+                               autocomplete="off" placeholder="username@bank">
+                        <div class="form-text">Demo only. Do not enter a UPI PIN.</div>
+                    </div>
+
+                    <button type="button" id="payNowButton" class="btn btn-brand btn-lg w-100 mt-4">
+                        <i class="bi bi-lock-fill me-2"></i>Pay Now (Demo)
+                    </button>
+                </div>
+
+                <div id="paymentSuccessSection" class="text-center d-none">
+                    <span class="d-inline-flex align-items-center justify-content-center rounded-circle bg-success-subtle text-success mb-3"
+                          style="width:72px;height:72px;">
+                        <i class="bi bi-check-lg fs-1"></i>
+                    </span>
+                    <h3 class="fw-bold text-success mb-3">Payment Successful</h3>
+                    <div class="p-3 rounded-4 text-start bg-light mb-3">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">Order Number</span>
+                            <strong id="paymentSuccessOrderNumber"></strong>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">Order ID</span>
+                            <strong id="paymentSuccessOrderId"></strong>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">Transaction Reference</span>
+                            <strong id="paymentSuccessTransaction"></strong>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">Payment Method</span>
+                            <strong id="paymentSuccessMethod"></strong>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">Amount Paid</span>
+                            <strong id="paymentSuccessAmount"></strong>
+                        </div>
+                        <div class="d-flex justify-content-between">
+                            <span class="text-muted">Payment Date and Time</span>
+                            <strong id="paymentSuccessDate"></strong>
+                        </div>
+                    </div>
+                    <a href="my-orders.php" class="btn btn-brand px-4">
+                        <i class="bi bi-bag-check me-2"></i>Go to My Orders
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
 
 <!-- Order Confirmation Modal -->
 <div class="modal fade"

@@ -52,13 +52,13 @@
             <div class="row g-3 mb-4">
               <div class="col-md-6">
                 <label for="customerSignupPassword" class="form-label fw-semibold">Password</label>
-                <input type="password" class="form-control" id="customerSignupPassword" minlength="8" autocomplete="new-password" required>
-                <div class="invalid-feedback">Use at least 8 characters.</div>
+                <input type="password" class="form-control" id="customerSignupPassword" minlength="6" autocomplete="new-password" required>
+                <div class="invalid-feedback">Use at least 6 characters.</div>
               </div>
 
               <div class="col-md-6">
                 <label for="customerSignupConfirmPassword" class="form-label fw-semibold">Confirm Password</label>
-                <input type="password" class="form-control" id="customerSignupConfirmPassword" minlength="8" autocomplete="new-password" required>
+                <input type="password" class="form-control" id="customerSignupConfirmPassword" minlength="6" autocomplete="new-password" required>
                 <div class="invalid-feedback">Confirm your password.</div>
               </div>
             </div>
@@ -75,7 +75,7 @@
           </p>
 
           <p class="text-muted small text-center mb-0">
-            Demo account details are stored in this browser only. Do not reuse a sensitive password.
+            Use a demo password for this academic project. Do not reuse a sensitive password.
           </p>
 
         </div>

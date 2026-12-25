@@ -87,11 +87,11 @@
           <div class="row g-3 align-items-center">
             <div class="col-lg-8">
               <span class="section-eyebrow">Architecture Overview</span>
-              <h3 class="fw-bold mb-2">4-Table Normalized Relational Design</h3>
+              <h3 class="fw-bold mb-2">Relational Database Design</h3>
               <p class="text-muted mb-0">
-                The database consists of four normalized tables: <code>admins</code>, <code>menu_items</code>, <code>orders</code>, and <code>order_items</code>.
-                Each customer order in <code>orders</code> connects in a <strong>One-to-Many (1:N)</strong> relationship with <code>order_items</code> via <code>order_id</code>,
-                and each line item references a dish in <code>menu_items</code> via <code>item_id</code>.
+                Customer and order IDs are permanent prefixed string identifiers. Customer Number and Order Number are separate display-only serials recalculated from current records.
+                Orders reference customers through <code>customer_id</code>; order items and payments reference orders through the permanent <code>order_id</code>.
+                <code>item_id</code> and payment IDs remain numeric.
               </p>
             </div>
             <div class="col-lg-4 text-lg-end">
@@ -241,9 +241,21 @@
                 <tbody>
                   <tr>
                     <td class="fw-bold"><code>order_id</code></td>
-                    <td><code>INT AUTO_INCREMENT</code></td>
+                    <td><code>VARCHAR(20)</code></td>
                     <td><span class="badge text-bg-warning">PK</span> <code>PRIMARY KEY</code></td>
-                    <td>Unique order reference ID</td>
+                    <td>Permanent ID such as ORD-000001</td>
+                  </tr>
+                  <tr>
+                    <td class="fw-bold"><code>order_number</code></td>
+                    <td><code>INT</code></td>
+                    <td><code>Display serial only</code></td>
+                    <td>Current position in the order list; not a key</td>
+                  </tr>
+                  <tr>
+                    <td class="fw-bold"><code>customer_id</code></td>
+                    <td><code>VARCHAR(20)</code></td>
+                    <td><span class="badge text-bg-primary">FK</span> <code>REFERENCES customers(customer_id)</code></td>
+                    <td>Permanent customer reference</td>
                   </tr>
                   <tr>
                     <td class="fw-bold"><code>customer_name</code></td>
@@ -320,7 +332,7 @@
                   </tr>
                   <tr>
                     <td class="fw-bold"><code>order_id</code></td>
-                    <td><code>INT</code></td>
+                    <td><code>VARCHAR(20)</code></td>
                     <td><span class="badge text-bg-primary">FK</span> <code>REFERENCES orders(order_id)</code></td>
                     <td>Links line item to parent order</td>
                   </tr>
@@ -362,46 +374,57 @@
               <i class="bi bi-copy me-1"></i>Copy SQL
             </button>
           </div>
-          <pre id="sqlSchemaCode" class="sql-pre">CREATE DATABASE IF NOT EXISTS online_food_order_system;
-USE online_food_order_system;
-
-CREATE TABLE admins (
-  admin_id INT AUTO_INCREMENT PRIMARY KEY,
-  username VARCHAR(50) NOT NULL UNIQUE,
-  email VARCHAR(100) NOT NULL UNIQUE,
-  password VARCHAR(255) NOT NULL
-);
-
-CREATE TABLE menu_items (
-  item_id INT AUTO_INCREMENT PRIMARY KEY,
-  item_name VARCHAR(120) NOT NULL,
-  description TEXT,
-  price DECIMAL(10, 2) NOT NULL,
-  image VARCHAR(255) NOT NULL,
-  category VARCHAR(50) NOT NULL,
-  availability BOOLEAN NOT NULL DEFAULT TRUE
+          <pre id="sqlSchemaCode" class="sql-pre">CREATE TABLE customers (
+  customer_number INT NOT NULL DEFAULT 0,
+  customer_id VARCHAR(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci PRIMARY KEY,
+  full_name VARCHAR(100) NOT NULL,
+  email VARCHAR(150) NOT NULL UNIQUE,
+  phone VARCHAR(15) NOT NULL,
+  password_hash VARCHAR(255),
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE TABLE orders (
-  order_id INT AUTO_INCREMENT PRIMARY KEY,
+  order_number INT NOT NULL DEFAULT 0,
+  order_id VARCHAR(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci PRIMARY KEY,
+  customer_id VARCHAR(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci,
   customer_name VARCHAR(100) NOT NULL,
-  email VARCHAR(100) NOT NULL,
-  phone VARCHAR(20) NOT NULL,
-  address TEXT NOT NULL,
-  order_date DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  total_amount DECIMAL(10, 2) NOT NULL,
-  status ENUM('Pending', 'Preparing', 'Delivered', 'Cancelled') NOT NULL DEFAULT 'Pending'
+  customer_email VARCHAR(150) NOT NULL,
+  customer_phone VARCHAR(15) NOT NULL,
+  delivery_address TEXT NOT NULL,
+  subtotal DECIMAL(10,2) NOT NULL,
+  delivery_fee DECIMAL(10,2) NOT NULL DEFAULT 30.00,
+  gst_amount DECIMAL(10,2) NOT NULL,
+  platform_fee DECIMAL(10,2) NOT NULL DEFAULT 5.00,
+  grand_total DECIMAL(10,2) NOT NULL,
+  order_status VARCHAR(30) DEFAULT 'Pending',
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (customer_id) REFERENCES customers(customer_id) ON DELETE SET NULL
 );
 
 CREATE TABLE order_items (
   order_item_id INT AUTO_INCREMENT PRIMARY KEY,
-  order_id INT NOT NULL,
+  order_id VARCHAR(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
   item_id INT NOT NULL,
-  quantity INT NOT NULL CHECK (quantity &gt; 0),
-  price DECIMAL(10, 2) NOT NULL,
-  subtotal DECIMAL(10, 2) NOT NULL,
-  CONSTRAINT fk_order_items_order FOREIGN KEY (order_id) REFERENCES orders(order_id) ON DELETE CASCADE,
-  CONSTRAINT fk_order_items_item FOREIGN KEY (item_id) REFERENCES menu_items(item_id) ON DELETE RESTRICT
+  item_name VARCHAR(150) NOT NULL,
+  unit_price DECIMAL(10,2) NOT NULL,
+  quantity INT NOT NULL,
+  line_total DECIMAL(10,2) NOT NULL,
+  FOREIGN KEY (order_id) REFERENCES orders(order_id) ON DELETE CASCADE,
+  FOREIGN KEY (item_id) REFERENCES menu_items(item_id)
+);
+
+CREATE TABLE payments (
+  payment_id INT AUTO_INCREMENT PRIMARY KEY,
+  order_id VARCHAR(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
+  payment_method VARCHAR(30) NOT NULL,
+  payment_amount DECIMAL(10,2) NOT NULL,
+  payment_status VARCHAR(30) NOT NULL DEFAULT 'Pending',
+  transaction_id VARCHAR(100) DEFAULT NULL,
+  payment_reference VARCHAR(100) DEFAULT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  paid_at TIMESTAMP NULL DEFAULT NULL,
+  FOREIGN KEY (order_id) REFERENCES orders(order_id) ON DELETE CASCADE
 );</pre>
         </div>
       </div>

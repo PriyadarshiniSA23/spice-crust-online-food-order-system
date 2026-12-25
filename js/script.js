@@ -31,14 +31,17 @@ let ACTIVE_MENU_CATALOG = MENU_CATALOG;
 
 const CUSTOMER_ACCOUNTS_KEY = "spiceCrustCustomers";
 const CURRENT_CUSTOMER_KEY = "spiceCrustCurrentCustomer";
+const CUSTOMER_CART_KEY = "spiceCrustCart";
+const SELECTED_ORDER_ITEM_KEY = "selectedOrderItemId";
 const DEMO_ORDERS_KEY = "spiceCrustDemoOrders";
 const ADMIN_SESSION_KEY = "spiceCrustAdminSession";
 const MENU_CATALOG_UPDATE_KEY = "spiceCrustMenuCatalogUpdated";
 
-const ORDER_STATUSES = ["Pending", "Preparing", "Delivered", "Cancelled"];
+const ORDER_STATUSES = ["Pending", "Confirmed", "Preparing", "Delivered", "Cancelled"];
 
 const ORDER_STATUS_STYLES = {
   Pending: { className: "status-pending", icon: "bi-hourglass-split" },
+  Confirmed: { className: "status-confirmed", icon: "bi-check-circle" },
   Preparing: { className: "status-preparing", icon: "bi-fire" },
   Delivered: { className: "status-delivered", icon: "bi-check-circle-fill" },
   Cancelled: { className: "status-cancelled", icon: "bi-x-circle-fill" }
@@ -99,6 +102,7 @@ function requireAdminSession() {
 function createCustomerSession(customer) {
   return {
     accountId: customer.accountId,
+    customerNumber: Number(customer.customerNumber) || 0,
     name: customer.name,
     phone: customer.phone,
     email: customer.email
@@ -198,8 +202,26 @@ function initCustomerNavbar() {
   }
 }
 
-function logoutCustomer() {
+async function logoutCustomer() {
+  localStorage.removeItem(CUSTOMER_CART_KEY);
+  localStorage.removeItem(SELECTED_ORDER_ITEM_KEY);
   localStorage.removeItem(CURRENT_CUSTOMER_KEY);
+  updateCartBadges();
+
+  try {
+    const formData = new FormData();
+    formData.append("action", "logout");
+
+    await fetch("auth-api.php", {
+      method: "POST",
+      body: formData,
+      headers: { "Accept": "application/json" },
+      cache: "no-store"
+    });
+  } catch (error) {
+    console.error("Customer logout error:", error);
+  }
+
   window.location.href = "index.php";
 }
 
@@ -233,7 +255,7 @@ function renderOrderStatusBadge(status) {
 
 function getCart() {
   try {
-    const storedCart = JSON.parse(localStorage.getItem("spiceCrustCart") || "[]");
+    const storedCart = JSON.parse(localStorage.getItem(CUSTOMER_CART_KEY) || "[]");
 
     if (!Array.isArray(storedCart)) return [];
 
@@ -271,7 +293,7 @@ function getCart() {
 }
 
 function saveCart(cart) {
-  localStorage.setItem("spiceCrustCart", JSON.stringify(cart));
+  localStorage.setItem(CUSTOMER_CART_KEY, JSON.stringify(cart));
   updateCartBadges();
 }
 
@@ -361,7 +383,7 @@ function addItemToCart(itemId) {
     });
   }
 
-  localStorage.setItem("selectedOrderItemId", String(item.id));
+  localStorage.setItem(SELECTED_ORDER_ITEM_KEY, String(item.id));
   saveCart(cart);
 
   showToast(`${escapeHtml(item.name)} added to cart successfully!`);
@@ -572,7 +594,6 @@ function initOrderPage() {
   const orderForm = document.getElementById("foodOrderForm");
 
   if (!orderForm) return;
-  if (orderForm.dataset.orderComplete === "true") return;
 
   const currentCustomer = getCurrentCustomer();
 
@@ -718,6 +739,195 @@ function initOrderPage() {
       showToast("Your cart is empty. Add items from the menu first.");
     }
   });
+
+  const dummyPaymentModalElement = document.getElementById("dummyPaymentModal");
+  const pendingPaymentOrderId = document.getElementById("pendingPaymentOrderId");
+
+  if (dummyPaymentModalElement) {
+    let selectedPaymentMethod = "Credit Card";
+
+    const methodButtons = dummyPaymentModalElement.querySelectorAll("[data-payment-method]");
+    const cardFields = document.getElementById("cardPaymentFields");
+    const upiFields = document.getElementById("upiPaymentFields");
+    const failureAlert = document.getElementById("paymentFailureAlert");
+    const payNowButton = document.getElementById("payNowButton");
+
+    methodButtons.forEach((button) => {
+      button.addEventListener("click", () => {
+        selectedPaymentMethod = button.dataset.paymentMethod;
+
+        methodButtons.forEach((option) => option.classList.remove("active"));
+        button.classList.add("active");
+
+        cardFields.classList.toggle("d-none", selectedPaymentMethod === "UPI");
+        upiFields.classList.toggle("d-none", selectedPaymentMethod !== "UPI");
+        failureAlert.classList.add("d-none");
+      });
+    });
+
+    function luhnCheck(cardNumber) {
+      const digits = String(cardNumber).replace(/\D/g, "");
+
+      if (digits.length < 13 || digits.length > 19) return false;
+
+      let sum = 0;
+      let doubleDigit = false;
+
+      for (let index = digits.length - 1; index >= 0; index--) {
+        let digit = Number(digits[index]);
+
+        if (doubleDigit) {
+          digit *= 2;
+          if (digit > 9) digit -= 9;
+        }
+
+        sum += digit;
+        doubleDigit = !doubleDigit;
+      }
+
+      return sum % 10 === 0;
+    }
+
+    function showPaymentFailure(message) {
+      failureAlert.textContent = message;
+      failureAlert.classList.remove("d-none");
+    }
+
+    if (payNowButton) {
+      payNowButton.addEventListener("click", async () => {
+        if (!pendingPaymentOrderId) {
+          showPaymentFailure("Order information is unavailable. Please retry placing the order.");
+          return;
+        }
+
+        failureAlert.classList.add("d-none");
+
+        const formData = new FormData();
+        formData.append("order_id", pendingPaymentOrderId.value);
+        formData.append("payment_method", selectedPaymentMethod);
+        formData.append(
+          "csrf_token",
+          document.getElementById("paymentCsrfToken")?.value || ""
+        );
+
+        if (selectedPaymentMethod === "UPI") {
+          const upiId = document.getElementById("demoUpiId").value.trim();
+          const upiPattern = /^[a-zA-Z0-9._-]{2,64}@[a-zA-Z][a-zA-Z0-9]{2,}$/;
+
+          if (!upiPattern.test(upiId)) {
+            showPaymentFailure("Enter a valid UPI ID in the format username@bank.");
+            return;
+          }
+
+          formData.append("upi_id", upiId);
+
+        } else {
+          const cardholderName = document.getElementById("demoCardholderName").value.trim();
+          const cardNumber = document.getElementById("demoCardNumber").value;
+          const expiryMonth = document.getElementById("demoExpiryMonth").value;
+          const expiryYear = document.getElementById("demoExpiryYear").value;
+          const cvv = document.getElementById("demoCvv").value;
+
+          if (!cardholderName) {
+            showPaymentFailure("Cardholder name is required.");
+            return;
+          }
+
+          if (!luhnCheck(cardNumber)) {
+            showPaymentFailure("Enter a valid-looking card number.");
+            return;
+          }
+
+          if (!expiryMonth || !expiryYear) {
+            showPaymentFailure("Enter a valid expiry month and year.");
+            return;
+          }
+
+          const now = new Date();
+          const month = Number(expiryMonth);
+          const year = Number(expiryYear);
+
+          if (
+            year < now.getFullYear() ||
+            (year === now.getFullYear() && month < now.getMonth() + 1)
+          ) {
+            showPaymentFailure("The card expiry date is in the past.");
+            return;
+          }
+
+          if (!/^[0-9]{3}$/.test(cvv)) {
+            showPaymentFailure("CVV must contain exactly 3 digits.");
+            return;
+          }
+
+          formData.append("cardholder_name", cardholderName);
+          formData.append("card_number", cardNumber);
+          formData.append("expiry_month", expiryMonth);
+          formData.append("expiry_year", expiryYear);
+          formData.append("cvv", cvv);
+        }
+
+        payNowButton.disabled = true;
+        payNowButton.innerHTML =
+          '<span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Processing Demo Payment...';
+
+        try {
+          const response = await fetch("process-payment.php", {
+            method: "POST",
+            body: formData,
+            headers: { "Accept": "application/json" },
+            cache: "no-store"
+          });
+
+          const result = await response.json();
+
+          if (!response.ok || !result.success) {
+            throw new Error(result.message || "The payment simulation failed.");
+          }
+
+          document.getElementById("paymentFormSection").classList.add("d-none");
+          document.getElementById("paymentSuccessSection").classList.remove("d-none");
+          document.getElementById("paymentSuccessOrderNumber").textContent =
+            String(result.order_number);
+          document.getElementById("paymentSuccessOrderId").textContent =
+            result.order_id;
+          document.getElementById("paymentSuccessTransaction").textContent =
+            result.transaction_reference;
+          document.getElementById("paymentSuccessMethod").textContent =
+            result.payment_method;
+          document.getElementById("paymentSuccessAmount").textContent =
+            `₹${result.amount_paid}`;
+          document.getElementById("paymentSuccessDate").textContent =
+            result.paid_at;
+
+          ["demoCardholderName", "demoCardNumber", "demoCvv", "demoUpiId"].forEach((id) => {
+            const field = document.getElementById(id);
+            if (field) field.value = "";
+          });
+
+          document.getElementById("demoExpiryMonth").value = "";
+          document.getElementById("demoExpiryYear").value = "";
+
+          localStorage.removeItem(CUSTOMER_CART_KEY);
+          localStorage.removeItem(SELECTED_ORDER_ITEM_KEY);
+          updateCartBadges();
+
+        } catch (error) {
+          showPaymentFailure(error.message || "The payment simulation failed. Please retry.");
+
+        } finally {
+          payNowButton.disabled = false;
+          payNowButton.innerHTML =
+            '<i class="bi bi-lock-fill me-2"></i>Pay Now (Demo)';
+        }
+      });
+    }
+
+    if (pendingPaymentOrderId && window.bootstrap) {
+      const paymentModal = bootstrap.Modal.getOrCreateInstance(dummyPaymentModalElement);
+      paymentModal.show();
+    }
+  }
 }
 
 /* ---------- My Orders Page (Database) ---------- */
@@ -736,9 +946,11 @@ async function initMyOrdersPage() {
 
   const customerName = document.getElementById("customerProfileName");
   const customerPhone = document.getElementById("customerProfilePhone");
+  const customerId = document.getElementById("customerProfileId");
 
   if (customerName) customerName.textContent = customer.name;
   if (customerPhone) customerPhone.textContent = customer.phone;
+  if (customerId) customerId.textContent = customer.accountId;
 
   const statusFilterBtns = document.querySelectorAll(".order-status-filter");
 
@@ -757,7 +969,7 @@ async function initMyOrdersPage() {
 
   tableBody.innerHTML = `
     <tr>
-      <td colspan="6" class="text-center py-4 text-muted">
+      <td colspan="7" class="text-center py-4 text-muted">
         <span class="spinner-border spinner-border-sm me-2" role="status"
           aria-hidden="true"></span>
         Loading your orders...
@@ -767,7 +979,7 @@ async function initMyOrdersPage() {
 
   try {
     const response = await fetch(
-      `get-my-orders.php?email=${encodeURIComponent(customer.email)}`,
+      "get-my-orders.php",
       {
         method: "GET",
         headers: { "Accept": "application/json" },
@@ -786,7 +998,8 @@ async function initMyOrdersPage() {
     }
 
     customerOrders = result.orders.map((order) => ({
-      orderId: `ORD-${String(order.order_id).padStart(6, "0")}`,
+      orderId: order.order_id,
+      orderNumber: Number(order.order_number),
       customerName: order.customer_name || customer.name,
       customerPhone: order.customer_phone || customer.phone,
       foodItems: order.food_items || "No items",
@@ -800,7 +1013,7 @@ async function initMyOrdersPage() {
 
     tableBody.innerHTML = `
       <tr>
-        <td colspan="6" class="text-center text-danger py-4">
+        <td colspan="7" class="text-center text-danger py-4">
           Unable to load your orders. Please refresh the page and try again.
         </td>
       </tr>
@@ -817,9 +1030,8 @@ async function initMyOrdersPage() {
 
   tableBody.innerHTML = customerOrders.map((order) => `
     <tr data-status="${escapeHtml(order.status)}">
-      <td class="fw-bold text-primary">
-        #${escapeHtml(order.orderId)}
-      </td>
+      <td class="fw-bold text-primary">${escapeHtml(order.orderNumber)}</td>
+      <td class="fw-bold">${escapeHtml(order.orderId)}</td>
 
       <td>
         <div class="fw-semibold">
@@ -919,7 +1131,7 @@ function initCustomerLoginPage() {
     );
   }
 
-  form.addEventListener("submit", (event) => {
+  form.addEventListener("submit", async (event) => {
     event.preventDefault();
 
     if (!form.checkValidity()) {
@@ -930,25 +1142,40 @@ function initCustomerLoginPage() {
     const email = document.getElementById("customerLoginEmail").value.trim().toLowerCase();
     const password = document.getElementById("customerLoginPassword").value;
 
-    const customer = getStoredArray(CUSTOMER_ACCOUNTS_KEY).find(
-      (account) => account.email === email && account.password === password
-    );
+    const submitButton = form.querySelector('[type="submit"]');
+    submitButton.disabled = true;
 
-    if (!customer) {
-      showCustomerAuthMessage(
-        feedback,
-        "Email or password is incorrect.",
-        false
+    try {
+      const formData = new FormData();
+      formData.append("action", "login");
+      formData.append("email", email);
+      formData.append("password", password);
+
+      const response = await fetch("auth-api.php", {
+        method: "POST",
+        body: formData,
+        headers: { "Accept": "application/json" },
+        cache: "no-store"
+      });
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || "Email or password is incorrect.");
+      }
+
+      localStorage.setItem(
+        CURRENT_CUSTOMER_KEY,
+        JSON.stringify(createCustomerSession(result.customer))
       );
-      return;
+
+      window.location.href = getCustomerPostAuthDestination();
+
+    } catch (error) {
+      showCustomerAuthMessage(feedback, error.message, false);
+
+    } finally {
+      submitButton.disabled = false;
     }
-
-    localStorage.setItem(
-      CURRENT_CUSTOMER_KEY,
-      JSON.stringify(createCustomerSession(customer))
-    );
-
-    window.location.href = getCustomerPostAuthDestination();
   });
 }
 
@@ -973,7 +1200,7 @@ function initCustomerSignupPage() {
     );
   }
 
-  form.addEventListener("submit", (event) => {
+  form.addEventListener("submit", async (event) => {
     event.preventDefault();
 
     if (!form.checkValidity()) {
@@ -992,38 +1219,48 @@ function initCustomerSignupPage() {
       return;
     }
 
-    const customers = getStoredArray(CUSTOMER_ACCOUNTS_KEY);
-
-    if (customers.some((customer) => customer.email === email)) {
-      showCustomerAuthMessage(
-        feedback,
-        "An account with this email already exists. Please log in.",
-        false
-      );
+    if (password.length < 6) {
+      showCustomerAuthMessage(feedback, "Password must contain at least 6 characters.", false);
       return;
     }
 
-    const accountId =
-      `cust_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+    const submitButton = form.querySelector('[type="submit"]');
+    submitButton.disabled = true;
 
-    const customer = {
-      accountId,
-      name,
-      phone,
-      email,
-      password
-    };
+    try {
+      const formData = new FormData();
+      formData.append("action", "signup");
+      formData.append("name", name);
+      formData.append("phone", phone);
+      formData.append("email", email);
+      formData.append("password", password);
+      formData.append("confirm_password", confirmPassword);
 
-    customers.push(customer);
+      const response = await fetch("auth-api.php", {
+        method: "POST",
+        body: formData,
+        headers: { "Accept": "application/json" },
+        cache: "no-store"
+      });
+      const result = await response.json();
 
-    localStorage.setItem(CUSTOMER_ACCOUNTS_KEY, JSON.stringify(customers));
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || "Unable to create account.");
+      }
 
-    localStorage.setItem(
-      CURRENT_CUSTOMER_KEY,
-      JSON.stringify(createCustomerSession(customer))
-    );
+      localStorage.setItem(
+        CURRENT_CUSTOMER_KEY,
+        JSON.stringify(createCustomerSession(result.customer))
+      );
 
-    window.location.href = getCustomerPostAuthDestination();
+      window.location.href = getCustomerPostAuthDestination();
+
+    } catch (error) {
+      showCustomerAuthMessage(feedback, error.message, false);
+
+    } finally {
+      submitButton.disabled = false;
+    }
   });
 }
 
