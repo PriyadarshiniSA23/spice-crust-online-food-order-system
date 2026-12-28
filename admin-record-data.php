@@ -22,18 +22,18 @@ function recordNotFound(): void
 
 try {
     if ($module === 'menu') {
-        $recordId = filter_var($id, FILTER_VALIDATE_INT);
-        if ($recordId === false || $recordId < 1) {
+        if (!preg_match('/^ITEM-[0-9]{3,}$/', $id)) {
             http_response_code(400);
             echo json_encode(['success' => false, 'message' => 'Invalid menu item ID.']);
             exit;
         }
+        $recordId = $id;
         $stmt = $conn->prepare(
             'SELECT item_id, item_name, description, category, price, image,
                     is_available, created_at
              FROM menu_items WHERE item_id = ?'
         );
-        $stmt->bind_param('i', $recordId);
+        $stmt->bind_param('s', $recordId);
         $stmt->execute();
         $record = $stmt->get_result()->fetch_assoc();
         $stmt->close();
@@ -78,7 +78,7 @@ try {
             exit;
         }
         $stmt = $conn->prepare(
-            'SELECT order_number, order_id, customer_id, customer_name,
+            'SELECT order_id, customer_id, customer_name,
                     customer_email, customer_phone, delivery_address, subtotal,
                     delivery_fee, gst_amount, platform_fee, grand_total,
                     order_status, created_at
@@ -131,7 +131,7 @@ try {
             exit;
         }
         $stmt = $conn->prepare(
-            'SELECT oi.order_item_id, oi.order_id, o.order_number,
+            'SELECT oi.order_item_id, oi.order_id,
                     o.customer_id, o.customer_name, o.customer_email,
                     o.customer_phone, o.delivery_address, o.order_status,
                     oi.item_id, oi.item_name, oi.unit_price,

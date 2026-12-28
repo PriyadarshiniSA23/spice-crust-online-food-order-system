@@ -103,7 +103,7 @@ switch ($module) {
 
     case 'orders':
         $fromSql = 'FROM orders o';
-        $selectSql = "SELECT o.order_number, o.order_id, o.customer_id,
+        $selectSql = "SELECT o.order_id, o.customer_id,
                              o.customer_name, o.customer_email, o.customer_phone,
                              o.delivery_address, o.grand_total, o.order_status,
                              o.created_at,
@@ -120,7 +120,6 @@ switch ($module) {
             $searchTerm, $searchTerm, $searchTerm, $searchTerm, $searchTerm
         ];
         $sortColumns = [
-            'order_number' => 'o.order_number',
             'order_id' => 'o.order_id',
             'customer_id' => 'o.customer_id',
             'customer_name' => 'o.customer_name',
@@ -134,7 +133,7 @@ switch ($module) {
 
     case 'order-items':
         $fromSql = 'FROM order_items oi JOIN orders o ON o.order_id = oi.order_id';
-        $selectSql = 'SELECT oi.order_item_id, oi.order_id, o.order_number,
+        $selectSql = 'SELECT oi.order_item_id, oi.order_id,
                              o.customer_id, o.customer_name, o.customer_email,
                              oi.item_id, oi.item_name, oi.unit_price,
                              oi.quantity, oi.line_total ';

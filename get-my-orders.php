@@ -3,6 +3,9 @@
 header('Content-Type: application/json');
 
 session_start();
+header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+header('Pragma: no-cache');
+header('Expires: 0');
 require_once 'db.php';
 
 if (!isset($_SESSION['customer_id'], $_SESSION['customer_email'])) {
@@ -28,7 +31,6 @@ if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
 try {
     $conn->begin_transaction();
     resequenceDisplayNumbers($conn, 'customers');
-    resequenceDisplayNumbers($conn, 'orders');
     $conn->commit();
 } catch (Throwable $error) {
     $conn->rollback();
@@ -55,7 +57,6 @@ $customerStmt->close();
 $sql = "
     SELECT
         o.order_id,
-        o.order_number,
         o.customer_name,
         o.customer_phone,
         DATE_FORMAT(o.created_at, '%d %b %Y') AS order_date,
@@ -69,7 +70,7 @@ $sql = "
     FROM orders o
     LEFT JOIN order_items oi ON o.order_id = oi.order_id
     WHERE o.customer_email = ?
-    GROUP BY o.order_id, o.order_number
+    GROUP BY o.order_id
     ORDER BY o.created_at DESC, o.order_id DESC
 ";
 

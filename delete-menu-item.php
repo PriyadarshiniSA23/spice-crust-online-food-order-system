@@ -17,9 +17,10 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     exit;
 }
 
-$itemId = filter_input(INPUT_POST, 'item_id', FILTER_VALIDATE_INT);
+$itemId = $_POST['item_id'] ?? '';
+$itemId = is_string($itemId) ? trim($itemId) : '';
 
-if (!$itemId || $itemId <= 0) {
+if (!preg_match('/^ITEM-[0-9]{3,}$/', $itemId)) {
     http_response_code(400);
 
     echo json_encode([
@@ -36,7 +37,7 @@ try {
         "SELECT item_id FROM menu_items WHERE item_id = ? FOR UPDATE"
     );
 
-    $check->bind_param("i", $itemId);
+    $check->bind_param("s", $itemId);
     $check->execute();
 
     $exists = $check->get_result()->num_rows > 0;
@@ -60,7 +61,7 @@ try {
          WHERE item_id = ?"
     );
 
-    $orderCheck->bind_param("i", $itemId);
+    $orderCheck->bind_param("s", $itemId);
     $orderCheck->execute();
 
     $orderCount = (int)$orderCheck->get_result()->fetch_assoc()['total'];
@@ -71,7 +72,7 @@ try {
             "UPDATE menu_items SET is_available = 0 WHERE item_id = ?"
         );
 
-        $stmt->bind_param("i", $itemId);
+        $stmt->bind_param("s", $itemId);
         $stmt->execute();
         $stmt->close();
 
@@ -82,7 +83,7 @@ try {
             "DELETE FROM menu_items WHERE item_id = ?"
         );
 
-        $stmt->bind_param("i", $itemId);
+        $stmt->bind_param("s", $itemId);
         $stmt->execute();
         $stmt->close();
 

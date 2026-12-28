@@ -1,4 +1,18 @@
 
+<?php
+if (session_status() !== PHP_SESSION_ACTIVE) {
+  session_start();
+}
+header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+header('Pragma: no-cache');
+header('Expires: 0');
+
+if (!isset($_SESSION['customer_id'], $_SESSION['customer_email'])) {
+  header('Location: login.php?returnTo=my-orders.php&reason=authRequired');
+  exit;
+}
+?>
+
 <?php include 'header.php'; ?>
 <?php include 'navbar.php'; ?>
 
@@ -98,7 +112,6 @@
           <table class="table table-hover table-custom mb-0">
             <thead>
               <tr>
-                <th scope="col">Order Number</th>
                 <th scope="col">Order ID</th>
                 <th scope="col">Customer</th>
                 <th scope="col">Food Items</th>

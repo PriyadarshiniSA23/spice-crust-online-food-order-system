@@ -1,7 +1,9 @@
 <?php
 header('Content-Type: application/json; charset=utf-8');
-
 session_start();
+header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+header('Pragma: no-cache');
+header('Expires: 0');
 require_once 'db.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -40,38 +42,22 @@ if (
     exit;
 }
 
-function luhnValid(string $number): bool
+function demoCardNumberValid(string $number): bool
 {
-    $number = preg_replace('/\D/', '', $number);
-    if ($number === null || strlen($number) < 13 || strlen($number) > 19) {
+    if (!preg_match('/^[0-9 ]+$/', $number)) {
         return false;
     }
 
-    $sum = 0;
-    $doubleDigit = false;
-
-    for ($index = strlen($number) - 1; $index >= 0; $index--) {
-        $digit = (int)$number[$index];
-        if ($doubleDigit) {
-            $digit *= 2;
-            if ($digit > 9) {
-                $digit -= 9;
-            }
-        }
-        $sum += $digit;
-        $doubleDigit = !$doubleDigit;
-    }
-
-    return $sum % 10 === 0;
+    $normalized = str_replace(' ', '', $number);
+    return strlen($normalized) === 12 && ctype_digit($normalized);
 }
 
 try {
     $conn->begin_transaction();
-    resequenceDisplayNumbers($conn, 'orders');
 
     $orderStmt = $conn->prepare(
         "SELECT order_id, customer_id, customer_email, grand_total,
-                order_number, order_status
+                order_status
          FROM orders
          WHERE order_id = ?
          FOR UPDATE"
@@ -103,6 +89,16 @@ try {
         exit;
     }
 
+    if (!in_array($order['order_status'], ['Pending', 'Pending Payment'], true)) {
+        $conn->rollback();
+        http_response_code(409);
+        echo json_encode([
+            'success' => false,
+            'message' => 'This order is no longer awaiting payment.'
+        ]);
+        exit;
+    }
+
     $successfulStmt = $conn->prepare(
         "SELECT payment_id, transaction_id, payment_reference, payment_method,
                 payment_amount, paid_at
@@ -117,12 +113,17 @@ try {
     $successfulStmt->close();
 
     if ($successful) {
+        $confirmedUpdate = $conn->prepare(
+            "UPDATE orders SET order_status = 'Confirmed' WHERE order_id = ?"
+        );
+        $confirmedUpdate->bind_param('s', $orderId);
+        $confirmedUpdate->execute();
+        $confirmedUpdate->close();
         $conn->commit();
         echo json_encode([
             'success' => true,
             'duplicate' => true,
             'order_id' => $order['order_id'],
-            'order_number' => (int)$order['order_number'],
             'transaction_reference' => $successful['payment_reference'] ?: $successful['transaction_id'],
             'payment_method' => $successful['payment_method'],
             'amount_paid' => number_format((float)$successful['payment_amount'], 2, '.', ''),
@@ -148,8 +149,8 @@ try {
 
         if ($cardholderName === '') {
             $validationMessage = 'Cardholder name is required.';
-        } elseif (!luhnValid($cardNumber)) {
-            $validationMessage = 'Enter a valid-looking card number.';
+        } elseif (!demoCardNumberValid($cardNumber)) {
+            $validationMessage = 'Enter a valid looking card number';
         } elseif (
             $expiryMonth === false ||
             $expiryYear === false ||
@@ -230,6 +231,7 @@ try {
         throw new Exception('Could not confirm order.');
     }
     $orderUpdate->close();
+    unset($_SESSION['pending_checkout_token']);
 
     $paidAtStmt = $conn->prepare(
         "SELECT DATE_FORMAT(paid_at, '%Y-%m-%d %H:%i:%s') AS paid_at
@@ -249,7 +251,6 @@ try {
         'success' => true,
         'duplicate' => false,
         'order_id' => $order['order_id'],
-        'order_number' => (int)$order['order_number'],
         'transaction_reference' => $paymentReference,
         'payment_method' => $paymentMethod,
         'amount_paid' => number_format($amount, 2, '.', ''),
