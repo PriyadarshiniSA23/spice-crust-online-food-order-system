@@ -1,4 +1,12 @@
 
+<?php
+if (session_status() !== PHP_SESSION_ACTIVE) {
+  session_start();
+}
+
+$customerLoggedIn = isset($_SESSION['customer_id'], $_SESSION['customer_email']);
+?>
+
 <?php include 'header.php'; ?>
 <?php include 'navbar.php'; ?>
 
@@ -20,13 +28,14 @@
           </p>
 
           <div class="d-flex flex-wrap gap-3">
-            <a href="order.php" class="btn btn-brand btn-lg px-4">
-              <i class="bi bi-bag-heart me-2"></i>Order Now
-            </a>
-
             <a href="menu.php" class="btn btn-cream btn-lg px-4">
               <i class="bi bi-compass me-2"></i>Explore Menu
             </a>
+            <?php if (!$customerLoggedIn): ?>
+              <a href="login.php" class="btn btn-brand btn-lg px-4">
+                <i class="bi bi-box-arrow-in-right me-2"></i>Login to order
+              </a>
+            <?php endif; ?>
           </div>
 
           <div class="row row-cols-3 g-3 mt-4 pt-2" style="max-width: 480px;">
@@ -73,7 +82,7 @@
                 <span class="fs-4 fw-bold text-dark">₹299</span>
               </div>
 
-              <a href="order.php" onclick="localStorage.setItem('selectedOrderItemId','1')" class="btn btn-brand btn-sm px-3">
+              <a href="order.php" onclick="quickOrderHyderabadiBiryani()" class="btn btn-brand btn-sm px-3">
                 Quick Order <i class="bi bi-arrow-right ms-1"></i>
               </a>
             </div>
@@ -186,7 +195,7 @@
 
               <div class="d-flex justify-content-between align-items-center pt-2 border-top">
                 <span class="food-price">₹299</span>
-                <button type="button" class="btn btn-brand btn-sm px-3" onclick="addItemToCart(1)">
+                <button type="button" class="btn btn-brand btn-sm px-3" onclick="addItemToCart('ITEM-001')">
                   <i class="bi bi-cart-plus me-1"></i>Add to Cart
                 </button>
               </div>
@@ -215,7 +224,7 @@
 
               <div class="d-flex justify-content-between align-items-center pt-2 border-top">
                 <span class="food-price">₹279</span>
-                <button type="button" class="btn btn-brand btn-sm px-3" onclick="addItemToCart(3)">
+                <button type="button" class="btn btn-brand btn-sm px-3" onclick="addItemToCart('ITEM-003')">
                   <i class="bi bi-cart-plus me-1"></i>Add to Cart
                 </button>
               </div>
@@ -244,7 +253,7 @@
 
               <div class="d-flex justify-content-between align-items-center pt-2 border-top">
                 <span class="food-price">₹329</span>
-                <button type="button" class="btn btn-brand btn-sm px-3" onclick="addItemToCart(9)">
+                <button type="button" class="btn btn-brand btn-sm px-3" onclick="addItemToCart('ITEM-009')">
                   <i class="bi bi-cart-plus me-1"></i>Add to Cart
                 </button>
               </div>
@@ -318,5 +327,34 @@
   </section>
 
 </main>
+
+<script>
+  function quickOrderHyderabadiBiryani() {
+    const cartKey = "spiceCrustCart";
+    let cart = [];
+
+    try {
+      const storedCart = JSON.parse(localStorage.getItem(cartKey) || "[]");
+      if (Array.isArray(storedCart)) cart = storedCart;
+    } catch (error) {
+      cart = [];
+    }
+
+    const existingItem = cart.find((item) => String(item.id) === "ITEM-001");
+    if (existingItem) {
+      existingItem.qty = 1;
+    } else {
+      cart.push({
+        id: "ITEM-001",
+        name: "Hyderabadi Chicken Dum Biryani",
+        price: 299,
+        qty: 1
+      });
+    }
+
+    localStorage.setItem(cartKey, JSON.stringify(cart));
+    localStorage.setItem("selectedOrderItemId", "ITEM-001");
+  }
+</script>
 
 <?php include 'footer.php'; ?>

@@ -37,6 +37,25 @@ const DEMO_ORDERS_KEY = "spiceCrustDemoOrders";
 const ADMIN_SESSION_KEY = "spiceCrustAdminSession";
 const MENU_CATALOG_UPDATE_KEY = "spiceCrustMenuCatalogUpdated";
 
+document.addEventListener("click", (event) => {
+  const clickedElement = event.target instanceof Element ? event.target : null;
+  const toggleButton = clickedElement ? clickedElement.closest("[data-password-toggle]") : null;
+  if (!toggleButton) return;
+
+  const wrapper = toggleButton.closest(".password-input-wrap");
+  const passwordInput = wrapper ? wrapper.querySelector("input") : null;
+  const icon = toggleButton.querySelector("i");
+  if (!passwordInput || !icon) return;
+
+  const isVisible = passwordInput.type === "password";
+  passwordInput.type = isVisible ? "text" : "password";
+  toggleButton.setAttribute("aria-label", isVisible ? "Hide password" : "Show password");
+  toggleButton.setAttribute("title", isVisible ? "Hide password" : "Show password");
+  toggleButton.setAttribute("aria-pressed", String(isVisible));
+  icon.classList.toggle("bi-eye", !isVisible);
+  icon.classList.toggle("bi-eye-slash", isVisible);
+});
+
 const ORDER_STATUSES = ["Pending", "Confirmed", "Preparing", "Delivered", "Cancelled"];
 
 const ORDER_STATUS_STYLES = {
@@ -146,11 +165,13 @@ async function loadMenuCatalogFromDatabase() {
     }
 
     ACTIVE_MENU_CATALOG = result.items.map((item) => {
-      const id = Number(item.id);
+      const id = String(item.id);
 
-      const oldItem = MENU_CATALOG.find(
-        (existingItem) => existingItem.id === id
-      );
+      const itemNumberMatch = id.match(/[0-9]+$/);
+      const itemNumber = itemNumberMatch ? Number(itemNumberMatch[0]) : null;
+      const oldItem = itemNumber
+        ? MENU_CATALOG.find((existingItem) => existingItem.id === itemNumber)
+        : null;
 
       return {
         id,
@@ -158,7 +179,9 @@ async function loadMenuCatalogFromDatabase() {
         category: String(item.category || "Other"),
         price: Number(item.price) || 0,
         image: item.image || oldItem?.image || "images/food-fallback.svg",
-        description: oldItem?.description || "Freshly prepared with quality ingredients.",
+        description: String(item.description || "").trim() ||
+          oldItem?.description ||
+          "Freshly prepared with quality ingredients.",
         rating: oldItem?.rating || "New",
         time: oldItem?.time || "30 mins",
         veg: oldItem ? oldItem.veg : null,
@@ -203,31 +226,37 @@ function initCustomerNavbar() {
 }
 
 async function logoutCustomer() {
-  localStorage.removeItem(CUSTOMER_CART_KEY);
-  localStorage.removeItem(SELECTED_ORDER_ITEM_KEY);
-  localStorage.removeItem(CURRENT_CUSTOMER_KEY);
-  updateCartBadges();
-
   try {
     const formData = new FormData();
     formData.append("action", "logout");
 
-    await fetch("auth-api.php", {
+    const response = await fetch("auth-api.php", {
       method: "POST",
       body: formData,
       headers: { "Accept": "application/json" },
       cache: "no-store"
     });
+    const result = await response.json();
+
+    if (!response.ok || !result.success) {
+      throw new Error(result.message || "Could not log out. Please try again.");
+    }
   } catch (error) {
     console.error("Customer logout error:", error);
+    window.alert(error.message || "Could not log out. Please try again.");
+    return;
   }
 
-  window.location.href = "index.php";
+  localStorage.removeItem(CUSTOMER_CART_KEY);
+  localStorage.removeItem(SELECTED_ORDER_ITEM_KEY);
+  localStorage.removeItem(CURRENT_CUSTOMER_KEY);
+  updateCartBadges();
+  window.location.replace("index.php");
 }
 
 function logoutAdmin() {
   localStorage.removeItem(ADMIN_SESSION_KEY);
-  window.location.href = "admin-login.php";
+  window.location.replace("logout.php");
 }
 
 function getCustomerPostAuthDestination() {
@@ -239,6 +268,41 @@ function getCustomerPostAuthDestination() {
 function getCustomerLoginUrl() {
   return "login.php?returnTo=order.php&reason=authRequired";
 }
+
+window.addEventListener("pageshow", async (event) => {
+  if (!event.persisted) return;
+
+  const protectedPage = window.location.pathname.split("/").pop();
+  if (!["order.php", "my-orders.php"].includes(protectedPage)) return;
+
+  document.documentElement.style.visibility = "hidden";
+
+  try {
+    const response = await fetch("auth-api.php?action=session", {
+      credentials: "same-origin",
+      cache: "no-store",
+      headers: { "Accept": "application/json" }
+    });
+    const session = await response.json();
+
+    if (!response.ok || !session.authenticated) {
+      const returnTo = protectedPage === "order.php" ? "order.php" : "my-orders.php";
+      window.location.replace(
+        `login.php?returnTo=${encodeURIComponent(returnTo)}&reason=authRequired`
+      );
+      return;
+    }
+  } catch (error) {
+    console.error("Customer session revalidation failed:", error);
+    const returnTo = protectedPage === "order.php" ? "order.php" : "my-orders.php";
+    window.location.replace(
+      `login.php?returnTo=${encodeURIComponent(returnTo)}&reason=authRequired`
+    );
+    return;
+  }
+
+  document.documentElement.style.visibility = "";
+});
 
 function getOrderStatus(status) {
   return ORDER_STATUSES.includes(status) ? status : "Pending";
@@ -262,7 +326,7 @@ function getCart() {
     return storedCart.reduce((cart, storedItem) => {
       const menuItem = ACTIVE_MENU_CATALOG.find(
         (item) =>
-          item.id === Number(storedItem.id) &&
+          String(item.id) === String(storedItem.id) &&
           item.available !== false
       );
 
@@ -355,7 +419,7 @@ function showToast(message) {
 function addItemToCart(itemId) {
   const item = ACTIVE_MENU_CATALOG.find(
     (menuItem) =>
-      menuItem.id === Number(itemId) &&
+      String(menuItem.id) === String(itemId) &&
       menuItem.available !== false
   );
 
@@ -547,7 +611,7 @@ function initMenuPage() {
 
               <div class="d-flex gap-2">
                 <button type="button" class="btn btn-brand btn-sm px-3"
-                  onclick="addItemToCart(${Number(item.id)})">
+                  onclick="addItemToCart('${escapeHtml(item.id)}')">
                   <i class="bi bi-cart-plus me-1"></i>Add to Cart
                 </button>
               </div>
@@ -634,14 +698,24 @@ function initOrderPage() {
 
     cartItemsBody.innerHTML = cart.map((cartItem) => {
       const item = ACTIVE_MENU_CATALOG.find(
-        (menuItem) => menuItem.id === cartItem.id
+        (menuItem) => String(menuItem.id) === String(cartItem.id)
       );
 
       if (!item) return "";
 
       return `
         <tr>
-          <td class="fw-semibold">${escapeHtml(item.name)}</td>
+          <td>
+            <div class="d-flex align-items-center gap-2">
+              <img src="${escapeHtml(item.image || "images/food-fallback.svg")}"
+                alt="${escapeHtml(item.name)}"
+                class="rounded-3 object-fit-cover"
+                width="54"
+                height="54"
+                onerror="this.src='images/food-fallback.svg'">
+              <span class="fw-semibold">${escapeHtml(item.name)}</span>
+            </div>
+          </td>
           <td>${formatMoney(item.price)}</td>
           <td>
             <div class="input-group input-group-sm flex-nowrap" style="max-width: 128px;">
@@ -689,7 +763,7 @@ function initOrderPage() {
     const button = event.target.closest("[data-cart-action]");
     if (!button) return;
 
-    const itemId = Number(button.dataset.itemId);
+    const itemId = String(button.dataset.itemId);
     const action = button.dataset.cartAction;
     const cart = getCart();
     const item = cart.find((cartItem) => cartItem.id === itemId);
@@ -765,27 +839,11 @@ function initOrderPage() {
       });
     });
 
-    function luhnCheck(cardNumber) {
-      const digits = String(cardNumber).replace(/\D/g, "");
-
-      if (digits.length < 13 || digits.length > 19) return false;
-
-      let sum = 0;
-      let doubleDigit = false;
-
-      for (let index = digits.length - 1; index >= 0; index--) {
-        let digit = Number(digits[index]);
-
-        if (doubleDigit) {
-          digit *= 2;
-          if (digit > 9) digit -= 9;
-        }
-
-        sum += digit;
-        doubleDigit = !doubleDigit;
-      }
-
-      return sum % 10 === 0;
+    function demoCardNumberValid(cardNumber) {
+      const value = String(cardNumber);
+      if (!/^[0-9 ]+$/.test(value)) return false;
+      const normalized = value.replace(/ /g, "");
+      return /^[0-9]{12}$/.test(normalized);
     }
 
     function showPaymentFailure(message) {
@@ -833,8 +891,8 @@ function initOrderPage() {
             return;
           }
 
-          if (!luhnCheck(cardNumber)) {
-            showPaymentFailure("Enter a valid-looking card number.");
+          if (!demoCardNumberValid(cardNumber)) {
+            showPaymentFailure("Enter a valid looking card number");
             return;
           }
 
@@ -887,8 +945,6 @@ function initOrderPage() {
 
           document.getElementById("paymentFormSection").classList.add("d-none");
           document.getElementById("paymentSuccessSection").classList.remove("d-none");
-          document.getElementById("paymentSuccessOrderNumber").textContent =
-            String(result.order_number);
           document.getElementById("paymentSuccessOrderId").textContent =
             result.order_id;
           document.getElementById("paymentSuccessTransaction").textContent =
@@ -999,7 +1055,6 @@ async function initMyOrdersPage() {
 
     customerOrders = result.orders.map((order) => ({
       orderId: order.order_id,
-      orderNumber: Number(order.order_number),
       customerName: order.customer_name || customer.name,
       customerPhone: order.customer_phone || customer.phone,
       foodItems: order.food_items || "No items",
@@ -1013,7 +1068,7 @@ async function initMyOrdersPage() {
 
     tableBody.innerHTML = `
       <tr>
-        <td colspan="7" class="text-center text-danger py-4">
+        <td colspan="6" class="text-center text-danger py-4">
           Unable to load your orders. Please refresh the page and try again.
         </td>
       </tr>
@@ -1030,7 +1085,6 @@ async function initMyOrdersPage() {
 
   tableBody.innerHTML = customerOrders.map((order) => `
     <tr data-status="${escapeHtml(order.status)}">
-      <td class="fw-bold text-primary">${escapeHtml(order.orderNumber)}</td>
       <td class="fw-bold">${escapeHtml(order.orderId)}</td>
 
       <td>

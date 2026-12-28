@@ -6,10 +6,25 @@ if (empty($_SESSION['admin_authenticated'])) {
     exit;
 }
 $adminCsrfToken = $_SESSION['admin_csrf_token'];
+$adminId = $_SESSION['admin_id'] ?? null;
+require_once 'db.php';
+$adminProfileStmt = $conn->prepare(
+  'SELECT full_name, email, phone FROM admins WHERE admin_id = ? LIMIT 1'
+);
+if ($adminId) {
+  $adminProfileStmt->bind_param('s', $adminId);
+  $adminProfileStmt->execute();
+  $adminProfile = $adminProfileStmt->get_result()->fetch_assoc();
+  $adminProfileStmt->close();
+} else {
+  $adminProfileStmt->close();
+  $adminProfile = null;
+}
 $adminUser = [
     'adminId' => 'spiceCrustAdmin',
-    'username' => $_SESSION['admin_username'] ?? 'Administrator',
-    'email' => $_SESSION['admin_email'] ?? 'admin@gmail.com'
+    'username' => $adminProfile['full_name'] ?? ($_SESSION['admin_username'] ?? 'Administrator'),
+    'email' => $adminProfile['email'] ?? ($_SESSION['admin_email'] ?? 'admin@gmail.com'),
+    'phone' => $adminProfile['phone'] ?? ''
 ];
 include 'header.php';
 ?>
@@ -96,9 +111,9 @@ include 'header.php';
             <i class="bi bi-person-gear me-2"></i>Admin Profile
           </button>
 
-          <button type="button" class="nav-link text-danger mt-3" id="adminLogoutButton">
+          <a href="logout.php" class="nav-link text-danger mt-3" id="adminLogoutButton">
             <i class="bi bi-box-arrow-right me-2"></i>Logout
-          </button>
+          </a>
 
         </nav>
 
@@ -185,7 +200,6 @@ include 'header.php';
             <table class="table table-hover table-custom mb-0">
               <thead>
                 <tr>
-                  <th>Order Number</th>
                   <th>Order ID</th>
                   <th>Customer</th>
                   <th>Items</th>
@@ -230,22 +244,27 @@ include 'header.php';
             <table class="table table-hover table-custom admin-menu-table mb-0">
               <colgroup>
                 <col class="admin-menu-image-column">
+                <col class="admin-menu-id-column">
                 <col class="admin-menu-name-column">
                 <col class="admin-menu-category-column">
                 <col class="admin-menu-price-column">
                 <col class="admin-menu-availability-column">
                 <col class="admin-menu-created-column">
                 <col class="admin-menu-actions-column">
+                
               </colgroup>
               <thead>
                 <tr>
-                  <th scope="col">Image</th>
-                  <th scope="col"><button type="button" class="admin-sort-button" data-sort-module="menu" data-sort="item_name">Food Name</button></th>
-                  <th scope="col"><button type="button" class="admin-sort-button" data-sort-module="menu" data-sort="category">Category</button></th>
-                  <th scope="col"><button type="button" class="admin-sort-button" data-sort-module="menu" data-sort="price">Price (₹)</button></th>
-                  <th scope="col"><button type="button" class="admin-sort-button" data-sort-module="menu" data-sort="is_available">Availability</button></th>
-                  <th scope="col"><button type="button" class="admin-sort-button" data-sort-module="menu" data-sort="created_at">Created Date</button></th>
-                  <th scope="col" class="text-end">Actions</th>
+                  <th scope="col">IMAGE</th>
+                  <th scope="col">ITEM ID</th>
+                  <th scope="col"><button type="button" class="admin-sort-button" data-sort-module="menu" data-sort="item_name">FOOD NAME</button></th>
+                  <th scope="col"><button type="button" class="admin-sort-button" data-sort-module="menu" data-sort="category">CATEGORY</button></th>
+                  <th scope="col"><button type="button" class="admin-sort-button" data-sort-module="menu" data-sort="price">PRICE (₹)</button></th>
+                  <th scope="col"><button type="button" class="admin-sort-button" data-sort-module="menu" data-sort="is_available">AVAILABILITY</button></th>
+                  
+                  <th scope="col" class="text-center">ACTIONS</th>
+                  <th scope="col"><button type="button" class="admin-sort-button" data-sort-module="menu" data-sort="created_at">CREATED DATE</button></th>
+                  <th
                 </tr>
               </thead>
               <tbody id="menuItemsBody"></tbody>
@@ -326,7 +345,6 @@ include 'header.php';
             <table class="table table-hover table-custom mb-0">
               <thead>
                 <tr>
-                  <th><button type="button" class="admin-sort-button" data-sort-module="orders" data-sort="order_number">Order Number</button></th>
                   <th><button type="button" class="admin-sort-button" data-sort-module="orders" data-sort="order_id">Order ID</button></th>
                   <th><button type="button" class="admin-sort-button" data-sort-module="orders" data-sort="customer_id">Customer ID</button></th>
                   <th><button type="button" class="admin-sort-button" data-sort-module="orders" data-sort="customer_name">Customer</button></th>
@@ -397,7 +415,7 @@ include 'header.php';
         <div class="mb-4">
           <span class="section-eyebrow">Account</span>
           <h1 class="h2 fw-bold mb-1">Admin Profile</h1>
-          <p class="text-muted mb-0">Update the name and email shown in this demo profile.</p>
+          <p class="text-muted mb-0">Update the administrator name, email, phone and password stored in MySQL.</p>
         </div>
 
         <div class="surface-card p-4 p-md-5" style="max-width: 680px">
@@ -418,6 +436,34 @@ include 'header.php';
               <label for="adminEmail" class="form-label fw-semibold">Email address</label>
               <input id="adminEmail" name="email" type="email" class="form-control"
                 autocomplete="email" required maxlength="160">
+            </div>
+
+            <div class="mb-4">
+              <label for="adminPhone" class="form-label fw-semibold">Phone number</label>
+              <input id="adminPhone" name="phone" class="form-control"
+                autocomplete="tel" maxlength="15">
+            </div>
+
+            <div class="mb-3">
+              <label for="adminNewPassword" class="form-label fw-semibold">New password</label>
+              <div class="password-input-wrap">
+                <input id="adminNewPassword" name="new_password" type="password" class="form-control"
+                  autocomplete="new-password" minlength="8">
+                <button type="button" class="password-toggle-btn" data-password-toggle aria-label="Show password" aria-controls="adminNewPassword" aria-pressed="false" title="Show password">
+                  <i class="bi bi-eye" aria-hidden="true"></i>
+                </button>
+              </div>
+            </div>
+
+            <div class="mb-4">
+              <label for="adminNewPasswordConfirm" class="form-label fw-semibold">Confirm new password</label>
+              <div class="password-input-wrap">
+                <input id="adminNewPasswordConfirm" name="new_password_confirm" type="password" class="form-control"
+                  autocomplete="new-password" minlength="8">
+                <button type="button" class="password-toggle-btn" data-password-toggle aria-label="Show password" aria-controls="adminNewPasswordConfirm" aria-pressed="false" title="Show password">
+                  <i class="bi bi-eye" aria-hidden="true"></i>
+                </button>
+              </div>
             </div>
 
             <button type="submit" class="btn btn-brand">
@@ -608,6 +654,7 @@ window.ADMIN_USER = <?= json_encode($adminUser) ?>;
 (() => {
   const SESSION_KEY = "spiceCrustAdminSession";
   const PROFILE_KEY = "spiceCrustAdminProfile";
+  const SERVER_ADMIN_PROFILE = <?= json_encode($adminUser, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
 
   const STATUSES = ["Pending", "Confirmed", "Preparing", "Delivered", "Cancelled"];
   const fallbackImage = "images/food-fallback.svg";
@@ -796,7 +843,7 @@ window.ADMIN_USER = <?= json_encode($adminUser) ?>;
 
     if (module === "menu") {
       menuItems = data.records.map((item) => ({
-        id: Number(item.item_id),
+        id: String(item.item_id),
         name: item.item_name,
         description: item.description || "",
         category: item.category || "",
@@ -821,7 +868,6 @@ window.ADMIN_USER = <?= json_encode($adminUser) ?>;
       orders = data.records.map((order) => ({
         databaseId: String(order.order_id),
         orderId: String(order.order_id),
-        orderNumber: Number(order.order_number),
         customerId: order.customer_id || "",
         customerName: order.customer_name,
         customerEmail: order.customer_email,
@@ -837,11 +883,10 @@ window.ADMIN_USER = <?= json_encode($adminUser) ?>;
       orderItems = data.records.map((item) => ({
         recordId: Number(item.order_item_id),
         orderId: String(item.order_id),
-        orderNumber: Number(item.order_number),
         customerId: item.customer_id || "",
         customerName: item.customer_name || "",
         customerEmail: item.customer_email || "",
-        itemId: Number(item.item_id),
+        itemId: String(item.item_id),
         name: item.item_name,
         quantity: Number(item.quantity),
         price: Number(item.unit_price),
@@ -888,7 +933,6 @@ window.ADMIN_USER = <?= json_encode($adminUser) ?>;
 
     byId("recentOrdersBody").innerHTML = recentOrders.map((order) => `
       <tr>
-        <td class="fw-bold">${escapeHtml(order.order_number)}</td>
         <td class="fw-bold">${escapeHtml(order.order_id)}</td>
         <td>${escapeHtml(order.customer_name || "Guest")}</td>
         <td>${escapeHtml(order.items || "—")}</td>
@@ -960,6 +1004,7 @@ window.ADMIN_USER = <?= json_encode($adminUser) ?>;
             alt="${escapeHtml(item.name)}"
             onerror="this.onerror=null;this.src='${fallbackImage}'">
         </td>
+        <td class="fw-bold">${escapeHtml(item.id)}</td>
         <td class="fw-semibold">${escapeHtml(item.name)}</td>
         <td>${escapeHtml(item.category)}</td>
         <td class="fw-bold">${money(item.price)}</td>
@@ -968,11 +1013,7 @@ window.ADMIN_USER = <?= json_encode($adminUser) ?>;
             ${item.available ? "Available" : "Unavailable"}
           </span>
         </td>
-        <td>${escapeHtml(formatDate(item.createdAt))}</td>
         <td class="text-end text-nowrap">
-          <button type="button" class="btn btn-sm btn-outline-secondary me-1"
-            data-view-record="menu" data-record-id="${escapeHtml(item.id)}"
-            aria-label="View ${escapeHtml(item.name)}"><i class="bi bi-eye"></i></button>
           <button type="button"
             class="btn btn-sm btn-outline-brand me-1"
             data-edit-item="${escapeHtml(item.id)}"
@@ -987,6 +1028,8 @@ window.ADMIN_USER = <?= json_encode($adminUser) ?>;
             <i class="bi bi-trash"></i>
           </button>
         </td>
+        <td>${escapeHtml(formatDate(item.createdAt))}</td>
+        
       </tr>
     `).join("");
 
@@ -1063,7 +1106,6 @@ window.ADMIN_USER = <?= json_encode($adminUser) ?>;
 
       return `
         <tr>
-          <td class="fw-bold">${escapeHtml(order.orderNumber)}</td>
           <td class="fw-bold">${escapeHtml(order.orderId)}</td>
           <td>${escapeHtml(order.customerId || "Guest")}</td>
           <td>${escapeHtml(order.customerName || "Guest")}</td>
@@ -1184,7 +1226,6 @@ window.ADMIN_USER = <?= json_encode($adminUser) ?>;
       : '<tr><td colspan="5" class="text-muted">No payment records.</td></tr>';
 
     renderDetails(`Order ${order.order_id}`, [
-      ["Order Number", order.order_number],
       ["Order ID", order.order_id],
       ["Customer ID", order.customer_id || "Unlinked"],
       ["Customer", order.customer_name],
@@ -1257,7 +1298,6 @@ window.ADMIN_USER = <?= json_encode($adminUser) ?>;
       } else {
         renderDetails(`Order Item #${record.order_item_id}`, [
           ["Order ID", record.order_id],
-          ["Order Number", record.order_number],
           ["Item ID", record.item_id],
           ["Item Name", record.item_name],
           ["Unit Price", money(record.unit_price)],
@@ -1505,15 +1545,14 @@ window.ADMIN_USER = <?= json_encode($adminUser) ?>;
       await loadMenuItems();
       await loadDatabaseRecords();
 
-      const savedProfile =
-        JSON.parse(localStorage.getItem(PROFILE_KEY) || "null") || {};
-
-      const username = savedProfile.username || session.username || "Restaurant Admin";
-      const email = savedProfile.email || session.email || "admin@spiceandcrust.com";
+      const username = SERVER_ADMIN_PROFILE.username || session.username || "Restaurant Admin";
+      const email = SERVER_ADMIN_PROFILE.email || session.email || "admin@spiceandcrust.com";
+      const phone = SERVER_ADMIN_PROFILE.phone || "";
 
       byId("adminHeaderName").textContent = username;
       byId("adminUsername").value = username;
       byId("adminEmail").value = email;
+      byId("adminPhone").value = phone;
 
       byId("dashboardDate").textContent =
         new Intl.DateTimeFormat(undefined, { dateStyle: "long" }).format(new Date());
@@ -1542,21 +1581,8 @@ window.ADMIN_USER = <?= json_encode($adminUser) ?>;
     });
 
     // Admin logout.
-    byId("adminLogoutButton").addEventListener("click", async () => {
-      try {
-        const body = new FormData();
-        body.append("action", "logout");
-        const response = await adminFetch("admin-auth-api.php", { method: "POST", body });
-        const result = await response.json();
-        if (!response.ok || !result.success) {
-          throw new Error(result.message || "Could not sign out.");
-        }
-        localStorage.removeItem(SESSION_KEY);
-        window.location.replace("admin-login.php");
-      } catch (error) {
-        alert(error.message || "Could not sign out.");
-        console.error("Admin logout error:", error);
-      }
+    byId("adminLogoutButton").addEventListener("click", () => {
+      localStorage.removeItem(SESSION_KEY);
     });
 
     // Debounced server-side searches.
@@ -1669,19 +1695,39 @@ window.ADMIN_USER = <?= json_encode($adminUser) ?>;
     byId("customerEditForm").addEventListener("submit", saveCustomerEdit);
     byId("orderEditForm").addEventListener("submit", saveOrderEdit);
 
-    // Admin profile remains in localStorage.
-    byId("adminProfileForm").addEventListener("submit", (event) => {
+    // Save the admin profile and optional password change in MySQL.
+    byId("adminProfileForm").addEventListener("submit", async (event) => {
       event.preventDefault();
+      const formData = new FormData(byId("adminProfileForm"));
+      formData.append("action", "profile");
+      formData.append("full_name", byId("adminUsername").value.trim());
+      formData.append("new_password", byId("adminNewPassword").value);
+      formData.append("new_password_confirm", byId("adminNewPasswordConfirm").value);
 
-      const profile = {
-        username: byId("adminUsername").value.trim(),
-        email: byId("adminEmail").value.trim()
-      };
-
-      localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
-
-      byId("adminHeaderName").textContent = profile.username;
-      byId("profileSavedMessage").classList.remove("d-none");
+      try {
+        const response = await fetch("admin-auth-api.php", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: {
+            "X-CSRF-Token": <?= json_encode($adminCsrfToken) ?>,
+            "Accept": "application/json"
+          },
+          body: formData
+        });
+        const result = await response.json();
+        if (!response.ok || !result.success) {
+          throw new Error(result.message || "Could not update the profile.");
+        }
+        byId("adminHeaderName").textContent = result.admin.username;
+        byId("profileSavedMessage").textContent = "Profile updated.";
+        byId("profileSavedMessage").classList.remove("d-none");
+        byId("adminNewPassword").value = "";
+        byId("adminNewPasswordConfirm").value = "";
+      } catch (error) {
+        byId("profileSavedMessage").className = "alert alert-danger";
+        byId("profileSavedMessage").textContent = error.message;
+        byId("profileSavedMessage").classList.remove("d-none");
+      }
     });
   }
 

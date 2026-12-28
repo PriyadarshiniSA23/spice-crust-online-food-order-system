@@ -38,7 +38,12 @@
 
             <div class="mb-4">
               <label for="customerLoginPassword" class="form-label fw-semibold">Password</label>
-              <input type="password" class="form-control" id="customerLoginPassword" minlength="6" autocomplete="current-password" required>
+              <div class="password-input-wrap">
+                <input type="password" class="form-control" id="customerLoginPassword" minlength="6" autocomplete="current-password" required>
+                <button type="button" class="password-toggle-btn" data-password-toggle aria-label="Show password" aria-controls="customerLoginPassword" aria-pressed="false" title="Show password">
+                  <i class="bi bi-eye" aria-hidden="true"></i>
+                </button>
+              </div>
               <div class="invalid-feedback">Enter a password with at least 6 characters.</div>
             </div>
 

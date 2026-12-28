@@ -35,15 +35,15 @@ if (
 }
 
 $itemIdRaw = trim($itemIdRaw);
-$itemId = $itemIdRaw === '' ? 0 : filter_var($itemIdRaw, FILTER_VALIDATE_INT);
+$itemId = $itemIdRaw === '' ? '' : $itemIdRaw;
+$isUpdate = $itemId !== '';
 $name = trim($name);
 $description = trim($description);
 $category = trim($category);
 $price = filter_var($priceRaw, FILTER_VALIDATE_FLOAT);
 
 if (
-    $itemId === false ||
-    $itemId < 0 ||
+    ($itemId !== '' && !preg_match('/^ITEM-[0-9]{3,}$/', $itemId)) ||
     $name === '' ||
     strlen($name) > 150 ||
     strlen($description) > 2000 ||
@@ -63,9 +63,9 @@ $imagePath = null;
 $uploadedPath = null;
 
 try {
-    if ($itemId > 0) {
+    if ($itemId !== '') {
         $existingStmt = $conn->prepare('SELECT item_id FROM menu_items WHERE item_id = ?');
-        $existingStmt->bind_param('i', $itemId);
+        $existingStmt->bind_param('s', $itemId);
         $existingStmt->execute();
         $existing = $existingStmt->get_result()->fetch_assoc();
         $existingStmt->close();
@@ -107,7 +107,7 @@ try {
         $imagePath = 'uploads/' . $fileName;
     }
 
-    if ($itemId > 0) {
+    if ($itemId !== '') {
         if ($uploadedPath !== null) {
             $stmt = $conn->prepare(
                 'UPDATE menu_items
@@ -116,7 +116,7 @@ try {
                  WHERE item_id = ?'
             );
             $stmt->bind_param(
-                'sssdsii',
+                'sssdsis',
                 $name,
                 $descriptionValue,
                 $category,
@@ -133,7 +133,7 @@ try {
                  WHERE item_id = ?'
             );
             $stmt->bind_param(
-                'sssdii',
+                'sssdis',
                 $name,
                 $descriptionValue,
                 $category,
@@ -143,13 +143,16 @@ try {
             );
         }
     } else {
+        acquireAdvisoryLock($conn, 'spice_crust_menu_id_generation');
+        $itemId = generateMenuIdentifier($conn);
         $stmt = $conn->prepare(
             'INSERT INTO menu_items
-             (item_name, description, category, price, image, is_available)
-             VALUES (?, ?, ?, ?, ?, ?)'
+             (item_id, item_name, description, category, price, image, is_available)
+             VALUES (?, ?, ?, ?, ?, ?, ?)'
         );
         $stmt->bind_param(
-            'sssdsi',
+            'ssssdsi',
+            $itemId,
             $name,
             $descriptionValue,
             $category,
@@ -172,9 +175,12 @@ try {
     }
 
     $stmt->close();
+    if (!$isUpdate) {
+        releaseAdvisoryLock($conn, 'spice_crust_menu_id_generation');
+    }
     menuResponse(
         true,
-        $itemId > 0 ? 'Menu item updated successfully.' : 'Menu item added successfully.'
+        $isUpdate ? 'Menu item updated successfully.' : 'Menu item added successfully.'
     );
 } catch (Throwable $error) {
     if ($uploadedPath !== null && is_file($uploadedPath)) {

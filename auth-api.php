@@ -2,7 +2,37 @@
 header('Content-Type: application/json; charset=utf-8');
 
 session_start();
-require_once 'db.php';
+header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+header('Pragma: no-cache');
+header('Expires: 0');
+
+if ($_SERVER['REQUEST_METHOD'] !== 'POST' && $_SERVER['REQUEST_METHOD'] !== 'GET') {
+    http_response_code(405);
+    echo json_encode(['success' => false, 'message' => 'Invalid request method.']);
+    exit;
+}
+
+$actionValue = $_POST['action'] ?? $_GET['action'] ?? '';
+$action = is_string($actionValue) ? trim($actionValue) : '';
+$email = strtolower(trim($_POST['email'] ?? ''));
+
+if (!in_array($action, ['login', 'signup', 'logout', 'session'], true)) {
+    http_response_code(400);
+    echo json_encode(['success' => false, 'message' => 'Invalid authentication action.']);
+    exit;
+}
+
+if ($action === 'session') {
+    if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
+        http_response_code(405);
+        echo json_encode(['success' => false, 'message' => 'Invalid request method.']);
+        exit;
+    }
+    echo json_encode([
+        'authenticated' => isset($_SESSION['customer_id'], $_SESSION['customer_email'])
+    ]);
+    exit;
+}
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     http_response_code(405);
@@ -10,25 +40,35 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     exit;
 }
 
-$action = trim($_POST['action'] ?? '');
-$email = strtolower(trim($_POST['email'] ?? ''));
-
-if (!in_array($action, ['login', 'signup', 'logout'], true)) {
-    http_response_code(400);
-    echo json_encode(['success' => false, 'message' => 'Invalid authentication action.']);
-    exit;
-}
-
 if ($action === 'logout') {
-    $_SESSION = [];
-    if (ini_get('session.use_cookies')) {
-        $params = session_get_cookie_params();
-        setcookie(session_name(), '', time() - 42000, $params['path'], $params['domain'], $params['secure'], $params['httponly']);
+    foreach ([
+        'customer_id',
+        'customer_number',
+        'customer_name',
+        'customer_email',
+        'customer_phone',
+        'csrf_token',
+        'pending_checkout_token'
+    ] as $customerSessionKey) {
+        unset($_SESSION[$customerSessionKey]);
     }
-    session_destroy();
+
+    if (!empty($_SESSION['admin_authenticated'])) {
+        session_regenerate_id(true);
+    } else {
+        $_SESSION = [];
+        if (ini_get('session.use_cookies')) {
+            $params = session_get_cookie_params();
+            setcookie(session_name(), '', time() - 42000, $params['path'], $params['domain'], $params['secure'], $params['httponly']);
+        }
+        session_destroy();
+    }
+
     echo json_encode(['success' => true, 'message' => 'Logged out successfully.']);
     exit;
 }
+
+require_once 'db.php';
 
 if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
     http_response_code(400);

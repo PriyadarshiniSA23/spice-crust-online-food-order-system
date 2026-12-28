@@ -20,7 +20,7 @@ try {
     }
 
     $pendingResult = $conn->query(
-        "SELECT COUNT(*) AS total FROM orders WHERE order_status = 'Pending'"
+        "SELECT COUNT(*) AS total FROM orders WHERE order_status IN ('Pending','Pending Payment')"
     );
     if (!$pendingResult) {
         throw new RuntimeException('Could not load pending order total.');
@@ -29,7 +29,7 @@ try {
     $pendingResult->free();
 
     $recentResult = $conn->query(
-        "SELECT o.order_number, o.order_id, o.customer_name,
+        "SELECT o.order_id, o.customer_name,
                 o.grand_total, o.order_status, o.created_at,
                 COALESCE((
                     SELECT GROUP_CONCAT(

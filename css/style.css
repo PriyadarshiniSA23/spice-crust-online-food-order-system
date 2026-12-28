@@ -517,6 +517,43 @@ body > nav.navbar-custom {
   box-shadow: 0 0 0 0.2rem rgba(232, 93, 4, 0.16);
 }
 
+.password-input-wrap {
+  position: relative;
+}
+
+.password-input-wrap > .form-control {
+  padding-right: 2.75rem;
+}
+
+.password-toggle-btn {
+  position: absolute;
+  top: 50%;
+  right: 0.45rem;
+  display: inline-flex;
+  width: 2rem;
+  height: 2rem;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  transform: translateY(-50%);
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--medium-brown);
+  font-size: 0.95rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.password-toggle-btn:hover {
+  color: var(--primary-orange);
+}
+
+.password-toggle-btn:focus-visible {
+  outline: 2px solid var(--primary-orange);
+  outline-offset: 1px;
+}
+
 /* ---------- Tables (My Orders & Database Plan) ---------- */
 .table-custom-wrapper {
   background-color: var(--pure-white);
@@ -674,17 +711,34 @@ body > nav.navbar-custom {
 }
 
 .admin-menu-table {
-  min-width: 1050px;
+  width: 100%;
+  min-width: 0;
   table-layout: fixed;
 }
 
+.admin-menu-table thead th,
+.admin-menu-table tbody td {
+  padding: 0.55rem 0.35rem;
+  overflow-wrap: anywhere;
+}
+
+.admin-menu-table thead th {
+  white-space: normal;
+  text-transform: none;
+}
+
+.admin-menu-table .admin-sort-button {
+  white-space: normal;
+}
+
 .admin-menu-image-column { width: 8%; }
-.admin-menu-name-column { width: 23%; }
-.admin-menu-category-column { width: 14%; }
-.admin-menu-price-column { width: 11%; }
+.admin-menu-id-column { width: 12%; }
+.admin-menu-name-column { width: 22%; }
+.admin-menu-category-column { width: 12%; }
+.admin-menu-price-column { width: 9%; }
 .admin-menu-availability-column { width: 14%; }
-.admin-menu-created-column { width: 16%; }
-.admin-menu-actions-column { width: 14%; }
+.admin-menu-created-column { width: 10%; }
+.admin-menu-actions-column { width: 13%; }
 
 .admin-menu-image-preview {
   display: block;

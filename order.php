@@ -1,6 +1,9 @@
 
 <?php
 session_start();
+header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+header('Pragma: no-cache');
+header('Expires: 0');
 
 if (!isset($_SESSION['customer_id'], $_SESSION['customer_email'])) {
     header('Location: login.php?returnTo=order.php&reason=authRequired');
@@ -33,7 +36,7 @@ $menuResult = $conn->query("
 
 if ($menuResult) {
     while ($menuRow = $menuResult->fetch_assoc()) {
-        $menuCatalog[(int)$menuRow["item_id"]] = [
+        $menuCatalog[(string)$menuRow["item_id"]] = [
             "name" => $menuRow["item_name"],
             "price" => (float)$menuRow["price"]
         ];
@@ -156,11 +159,11 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                     break;
                 }
 
-                $itemId = filter_var($itemIdValue, FILTER_VALIDATE_INT);
+                $itemId = $itemIdValue;
                 $quantity = filter_var($quantityValue, FILTER_VALIDATE_INT);
 
                 if (
-                    $itemId === false ||
+                    !preg_match('/^ITEM-[0-9]{3,}$/', $itemId) ||
                     !isset($menuCatalog[$itemId]) ||
                     isset($seenItemIds[$itemId])
                 ) {
@@ -223,7 +226,39 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                     $orderIdentifierLockAcquired = true;
                     $conn->begin_transaction();
                     $orderTransactionStarted = true;
-                    $databaseOrderId = generateOrderIdentifier($conn);
+                    $checkoutToken = $_SESSION["pending_checkout_token"] ?? null;
+                    $databaseOrderId = null;
+                    $reusePendingOrder = false;
+
+                    if (!is_string($checkoutToken) || $checkoutToken === "") {
+                        $checkoutToken = bin2hex(random_bytes(32));
+                        $_SESSION["pending_checkout_token"] = $checkoutToken;
+                    }
+
+                    $pendingStmt = $conn->prepare(
+                        "SELECT order_id
+                         FROM orders
+                         WHERE checkout_token = ?
+                           AND customer_id = ?
+                           AND order_status IN ('Pending', 'Pending Payment')
+                         LIMIT 1
+                         FOR UPDATE"
+                    );
+                    $pendingStmt->bind_param(
+                        "ss",
+                        $checkoutToken,
+                        $_SESSION["customer_id"]
+                    );
+                    $pendingStmt->execute();
+                    $pendingRow = $pendingStmt->get_result()->fetch_assoc();
+                    $pendingStmt->close();
+
+                    if ($pendingRow) {
+                        $databaseOrderId = (string)$pendingRow["order_id"];
+                        $reusePendingOrder = true;
+                    } else {
+                        $databaseOrderId = generateOrderIdentifier($conn);
+                    }
 
                     /*
                      * STEP 5: SAVE CUSTOMER DETAILS
@@ -267,52 +302,83 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
                     $orderStatus = "Pending";
 
-                    $orderSql = "
-                        INSERT INTO orders (
-                            order_id,
-                            order_number,
-                            customer_id,
-                            customer_name,
-                            customer_email,
-                            customer_phone,
-                            delivery_address,
-                            subtotal,
-                            delivery_fee,
-                            gst_amount,
-                            platform_fee,
-                            grand_total,
-                            order_status
-                        )
-                        VALUES (?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                    ";
+                    if ($reusePendingOrder) {
+                        $orderSql = "
+                            UPDATE orders
+                            SET customer_name = ?, customer_email = ?, customer_phone = ?,
+                                delivery_address = ?, subtotal = ?, delivery_fee = ?,
+                                gst_amount = ?, platform_fee = ?, grand_total = ?,
+                                order_status = 'Pending Payment'
+                            WHERE order_id = ? AND customer_id = ?
+                        ";
+                        $orderStmt = $conn->prepare($orderSql);
+                        if (!$orderStmt) {
+                            throw new Exception("Could not prepare order update statement.");
+                        }
+                        $orderStmt->bind_param(
+                            "ssssdddddss",
+                            $name,
+                            $email,
+                            $phone,
+                            $address,
+                            $itemSubtotal,
+                            $deliveryFee,
+                            $gstAmount,
+                            $platformHandlingFee,
+                            $calculatedTotal,
+                            $databaseOrderId,
+                            $customerId
+                        );
+                        if (!$orderStmt->execute()) {
+                            throw new Exception("Could not update pending order.");
+                        }
+                        $orderStmt->close();
 
-                    $orderStmt = $conn->prepare($orderSql);
+                        $deleteItemsStmt = $conn->prepare(
+                            "DELETE FROM order_items WHERE order_id = ?"
+                        );
+                        $deleteItemsStmt->bind_param("s", $databaseOrderId);
+                        if (!$deleteItemsStmt->execute()) {
+                            throw new Exception("Could not refresh pending order items.");
+                        }
+                        $deleteItemsStmt->close();
+                    } else {
+                        $orderStatus = "Pending Payment";
+                        $orderSql = "
+                            INSERT INTO orders (
+                                order_id, checkout_token, customer_id,
+                                customer_name, customer_email, customer_phone,
+                                delivery_address, subtotal, delivery_fee, gst_amount,
+                                platform_fee, grand_total, order_status
+                            )
+                            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        ";
 
-                    if (!$orderStmt) {
-                        throw new Exception("Could not prepare order statement.");
+                        $orderStmt = $conn->prepare($orderSql);
+                        if (!$orderStmt) {
+                            throw new Exception("Could not prepare order statement.");
+                        }
+                        $orderStmt->bind_param(
+                            "sssssssddddds",
+                            $databaseOrderId,
+                            $checkoutToken,
+                            $customerId,
+                            $name,
+                            $email,
+                            $phone,
+                            $address,
+                            $itemSubtotal,
+                            $deliveryFee,
+                            $gstAmount,
+                            $platformHandlingFee,
+                            $calculatedTotal,
+                            $orderStatus
+                        );
+                        if (!$orderStmt->execute()) {
+                            throw new Exception("Could not save order details.");
+                        }
+                        $orderStmt->close();
                     }
-
-                    $orderStmt->bind_param(
-                        "ssssssddddds",
-                        $databaseOrderId,
-                        $customerId,
-                        $name,
-                        $email,
-                        $phone,
-                        $address,
-                        $itemSubtotal,
-                        $deliveryFee,
-                        $gstAmount,
-                        $platformHandlingFee,
-                        $calculatedTotal,
-                        $orderStatus
-                    );
-
-                    if (!$orderStmt->execute()) {
-                        throw new Exception("Could not save order details.");
-                    }
-
-                    $orderStmt->close();
 
 
                     /*
@@ -339,14 +405,14 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
                     foreach ($validatedItems as $item) {
 
-                        $itemId = (int)$item["id"];
+                        $itemId = (string)$item["id"];
                         $itemName = $item["name"];
                         $unitPrice = (float)$item["price"];
                         $quantity = (int)$item["quantity"];
                         $lineTotal = (float)$item["subtotal"];
 
                         $orderItemStmt->bind_param(
-                            "sisdid",
+                            "sssdid",
                             $databaseOrderId,
                             $itemId,
                             $itemName,
@@ -363,26 +429,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                     }
 
                     $orderItemStmt->close();
-                    resequenceDisplayNumbers($conn, "orders");
-
-                    $serialStmt = $conn->prepare(
-                        "SELECT order_number
-                         FROM orders
-                         WHERE order_id = ?"
-                    );
-                    if (!$serialStmt) {
-                        throw new Exception("Could not retrieve the order number.");
-                    }
-                    $serialStmt->bind_param("s", $databaseOrderId);
-                    $serialStmt->execute();
-                    $serialRow = $serialStmt->get_result()->fetch_assoc();
-                    $serialStmt->close();
-
-                    if (!$serialRow) {
-                        throw new Exception("Could not retrieve the saved order.");
-                    }
-                    $databaseOrderNumber = (int)$serialRow["order_number"];
-
 
                     /*
                      * STEP 8: COMMIT DATABASE TRANSACTION
@@ -401,7 +447,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
                     $orderData = [
                         "orderId" => $databaseOrderId,
-                        "orderNumber" => $databaseOrderNumber,
                         "databaseId" => $databaseOrderId,
                         "name" => $name,
                         "email" => $email,
@@ -496,16 +541,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
                     <?= htmlspecialchars(
                         (string)$_SESSION["customer_id"],
-                        ENT_QUOTES,
-                        "UTF-8"
-                    ) ?>
-                </p>
-
-                <p class="mb-1">
-                    <strong>Order Number:</strong>
-
-                    <?= htmlspecialchars(
-                        (string)$orderData["orderNumber"],
                         ENT_QUOTES,
                         "UTF-8"
                     ) ?>
@@ -1137,10 +1172,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                     <?php if (!empty($orderData)): ?>
                         <div class="d-flex justify-content-between align-items-center mb-3 p-3 rounded-4 bg-light">
                             <div>
-                                <span class="text-muted small d-block">Order Number</span>
-                                <strong><?= htmlspecialchars((string)$orderData["orderNumber"], ENT_QUOTES, "UTF-8") ?></strong>
-                            </div>
-                            <div>
                                 <span class="text-muted small d-block">Order ID</span>
                                 <strong><?= htmlspecialchars($orderData["orderId"], ENT_QUOTES, "UTF-8") ?></strong>
                             </div>
@@ -1196,9 +1227,14 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                             </div>
                             <div class="col-md-4">
                                 <label for="demoCvv" class="form-label fw-semibold">CVV</label>
-                                <input type="password" class="form-control" id="demoCvv"
-                                       inputmode="numeric" autocomplete="off" maxlength="3"
-                                       placeholder="3 digits">
+                                <div class="password-input-wrap">
+                                    <input type="password" class="form-control" id="demoCvv"
+                                           inputmode="numeric" autocomplete="off" maxlength="3"
+                                           placeholder="3 digits">
+                                    <button type="button" class="password-toggle-btn" data-password-toggle aria-label="Show password" aria-controls="demoCvv" aria-pressed="false" title="Show password">
+                                        <i class="bi bi-eye" aria-hidden="true"></i>
+                                    </button>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -1222,10 +1258,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                     </span>
                     <h3 class="fw-bold text-success mb-3">Payment Successful</h3>
                     <div class="p-3 rounded-4 text-start bg-light mb-3">
-                        <div class="d-flex justify-content-between mb-2">
-                            <span class="text-muted">Order Number</span>
-                            <strong id="paymentSuccessOrderNumber"></strong>
-                        </div>
                         <div class="d-flex justify-content-between mb-2">
                             <span class="text-muted">Order ID</span>
                             <strong id="paymentSuccessOrderId"></strong>

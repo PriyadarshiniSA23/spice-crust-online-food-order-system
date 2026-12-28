@@ -81,24 +81,60 @@ function generateCustomerIdentifier(mysqli $connection): string
 
 function generateOrderIdentifier(mysqli $connection): string
 {
-    $result = $connection->query(
-        "SELECT COALESCE(
-            MAX(CAST(SUBSTRING(`order_id`, 5) AS UNSIGNED)),
-            0
-         ) AS highest_id
-         FROM `orders`
-         WHERE BINARY `order_id` REGEXP '^ORD-[0-9]+$'"
+    $selectStmt = $connection->prepare(
+        "SELECT last_number FROM identifier_counters WHERE prefix = 'ORD' FOR UPDATE"
     );
-
-    if (!$result) {
-        throw new RuntimeException("Could not read the highest order ID.");
+    if (!$selectStmt) {
+        throw new RuntimeException("Could not prepare order identifier allocation.");
     }
+    $selectStmt->execute();
+    $row = $selectStmt->get_result()->fetch_assoc();
+    $selectStmt->close();
 
-    $row = $result->fetch_assoc();
-    $result->free();
-    $nextId = (int)($row["highest_id"] ?? 0) + 1;
+    $nextId = $row ? ((int)$row["last_number"] + 1) : 1;
+    $updateStmt = $connection->prepare(
+        "UPDATE identifier_counters SET last_number = ? WHERE prefix = 'ORD'"
+    );
+    if (!$updateStmt) {
+        throw new RuntimeException("Could not prepare order identifier update.");
+    }
+    $updateStmt->bind_param("i", $nextId);
+    if (!$updateStmt->execute()) {
+        $updateStmt->close();
+        throw new RuntimeException("Could not update the order identifier counter.");
+    }
+    $updateStmt->close();
 
     return "ORD-" . str_pad((string)$nextId, 6, "0", STR_PAD_LEFT);
+}
+
+function generateMenuIdentifier(mysqli $connection): string
+{
+    $selectStmt = $connection->prepare(
+        "SELECT last_number FROM identifier_counters WHERE prefix = 'ITEM' FOR UPDATE"
+    );
+    if (!$selectStmt) {
+        throw new RuntimeException("Could not prepare menu identifier allocation.");
+    }
+    $selectStmt->execute();
+    $row = $selectStmt->get_result()->fetch_assoc();
+    $selectStmt->close();
+
+    $nextId = $row ? ((int)$row["last_number"] + 1) : 1;
+    $updateStmt = $connection->prepare(
+        "UPDATE identifier_counters SET last_number = ? WHERE prefix = 'ITEM'"
+    );
+    if (!$updateStmt) {
+        throw new RuntimeException("Could not prepare menu identifier update.");
+    }
+    $updateStmt->bind_param("i", $nextId);
+    if (!$updateStmt->execute()) {
+        $updateStmt->close();
+        throw new RuntimeException("Could not update the menu identifier counter.");
+    }
+    $updateStmt->close();
+
+    return "ITEM-" . str_pad((string)$nextId, 3, "0", STR_PAD_LEFT);
 }
 
 function resequenceDisplayNumbers(mysqli $connection, string $entity): void
@@ -108,11 +144,6 @@ function resequenceDisplayNumbers(mysqli $connection, string $entity): void
             "table" => "customers",
             "id" => "customer_id",
             "number" => "customer_number"
-        ],
-        "orders" => [
-            "table" => "orders",
-            "id" => "order_id",
-            "number" => "order_number"
         ]
     ];
 

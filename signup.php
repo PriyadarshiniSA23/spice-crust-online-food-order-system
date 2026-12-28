@@ -52,13 +52,23 @@
             <div class="row g-3 mb-4">
               <div class="col-md-6">
                 <label for="customerSignupPassword" class="form-label fw-semibold">Password</label>
-                <input type="password" class="form-control" id="customerSignupPassword" minlength="6" autocomplete="new-password" required>
+                <div class="password-input-wrap">
+                  <input type="password" class="form-control" id="customerSignupPassword" minlength="6" autocomplete="new-password" required>
+                  <button type="button" class="password-toggle-btn" data-password-toggle aria-label="Show password" aria-controls="customerSignupPassword" aria-pressed="false" title="Show password">
+                    <i class="bi bi-eye" aria-hidden="true"></i>
+                  </button>
+                </div>
                 <div class="invalid-feedback">Use at least 6 characters.</div>
               </div>
 
               <div class="col-md-6">
                 <label for="customerSignupConfirmPassword" class="form-label fw-semibold">Confirm Password</label>
-                <input type="password" class="form-control" id="customerSignupConfirmPassword" minlength="6" autocomplete="new-password" required>
+                <div class="password-input-wrap">
+                  <input type="password" class="form-control" id="customerSignupConfirmPassword" minlength="6" autocomplete="new-password" required>
+                  <button type="button" class="password-toggle-btn" data-password-toggle aria-label="Show password" aria-controls="customerSignupConfirmPassword" aria-pressed="false" title="Show password">
+                    <i class="bi bi-eye" aria-hidden="true"></i>
+                  </button>
+                </div>
                 <div class="invalid-feedback">Confirm your password.</div>
               </div>
             </div>

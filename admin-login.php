@@ -32,14 +32,19 @@
           <form id="adminLoginForm" novalidate>
 
             <div class="mb-3">
-              <label for="adminLoginEmail" class="form-label fw-semibold">Email Address</label>
-              <input id="adminLoginEmail" name="email" type="email" class="form-control" autocomplete="username" required>
-              <div class="invalid-feedback">Enter a valid email address.</div>
+              <label for="adminLoginUsername" class="form-label fw-semibold">Username</label>
+              <input id="adminLoginUsername" name="username" type="text" class="form-control" autocomplete="username" required>
+              <div class="invalid-feedback">Enter your username.</div>
             </div>
 
             <div class="mb-4">
               <label for="adminLoginPassword" class="form-label fw-semibold">Password</label>
-              <input id="adminLoginPassword" name="password" type="password" class="form-control" autocomplete="current-password" required>
+              <div class="password-input-wrap">
+                <input id="adminLoginPassword" name="password" type="password" class="form-control" autocomplete="current-password" required>
+                <button type="button" class="password-toggle-btn" data-password-toggle aria-label="Show password" aria-controls="adminLoginPassword" aria-pressed="false" title="Show password">
+                  <i class="bi bi-eye" aria-hidden="true"></i>
+                </button>
+              </div>
               <div class="invalid-feedback">Enter your password.</div>
             </div>
 
@@ -85,7 +90,7 @@
       const result = await response.json();
 
       if (!response.ok || !result.success) {
-        throw new Error(result.message || "The email or password is incorrect.");
+        throw new Error(result.message || "The username or password is incorrect.");
       }
 
       localStorage.setItem(SESSION_KEY, JSON.stringify(result.admin));

@@ -60,7 +60,6 @@ try {
     }
     $deleteStmt->close();
 
-    resequenceDisplayNumbers($conn, 'orders');
     $conn->commit();
     $transactionStarted = false;
 

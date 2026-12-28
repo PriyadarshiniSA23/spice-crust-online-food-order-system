@@ -5,7 +5,7 @@ require_once 'db.php';
 
 try {
     $result = $conn->query(
-        'SELECT item_id AS id, item_name AS name, category, price, image,
+        'SELECT item_id AS id, item_name AS name, description, category, price, image,
                 is_available AS available
          FROM menu_items
          ORDER BY item_id ASC'
