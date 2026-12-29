@@ -718,8 +718,10 @@ body > nav.navbar-custom {
 
 .admin-menu-table thead th,
 .admin-menu-table tbody td {
-  padding: 0.55rem 0.35rem;
-  overflow-wrap: anywhere;
+  padding: 0.65rem 0.5rem;
+  overflow-wrap: normal;
+  word-break: normal;
+  vertical-align: middle;
 }
 
 .admin-menu-table thead th {
@@ -731,14 +733,26 @@ body > nav.navbar-custom {
   white-space: normal;
 }
 
-.admin-menu-image-column { width: 8%; }
-.admin-menu-id-column { width: 12%; }
-.admin-menu-name-column { width: 22%; }
-.admin-menu-category-column { width: 12%; }
-.admin-menu-price-column { width: 9%; }
-.admin-menu-availability-column { width: 14%; }
-.admin-menu-created-column { width: 10%; }
-.admin-menu-actions-column { width: 13%; }
+.admin-menu-table th:not(:nth-child(3)) .admin-sort-button {
+  text-align: center;
+}
+
+.admin-menu-image-column { width: 10%; }
+.admin-menu-id-column { width: 14%; }
+.admin-menu-name-column {
+  width: 28%;
+  white-space: nowrap;
+}
+.admin-menu-category-column { width: 13%; }
+.admin-menu-price-column { width: 12%; }
+.admin-menu-availability-column { width: 11%; }
+.admin-menu-actions-column { width: 12%; }
+
+.admin-menu-name-cell {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 
 .admin-menu-image-preview {
   display: block;
@@ -751,6 +765,10 @@ body > nav.navbar-custom {
 
 /* ---------- Responsive Tweaks ---------- */
 @media (max-width: 767.98px) {
+  .admin-menu-table {
+    min-width: 900px;
+  }
+
   .hero-section {
     padding: 3.5rem 0;
   }

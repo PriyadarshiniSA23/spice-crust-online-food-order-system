@@ -1,7 +1,6 @@
 <?php
 header('Content-Type: application/json; charset=utf-8');
-require_once 'admin-session.php';
-requireAdminSession();
+require_once 'auth.php';
 requireAdminCsrf();
 require_once 'db.php';
 
@@ -75,38 +74,46 @@ try {
     }
 
     if (isset($_FILES['image_file']) &&
-        $_FILES['image_file']['error'] !== UPLOAD_ERR_NO_FILE) {
-        if ($_FILES['image_file']['error'] !== UPLOAD_ERR_OK) {
-            menuResponse(false, 'Image upload failed. Please try again.', 400);
-        }
-        if ($_FILES['image_file']['size'] > 5 * 1024 * 1024) {
-            menuResponse(false, 'Image size must be 5 MB or less.', 400);
-        }
+    $_FILES['image_file']['error'] !== UPLOAD_ERR_NO_FILE) {
 
-        $allowedTypes = [
-            'image/jpeg' => 'jpg',
-            'image/png' => 'png',
-            'image/webp' => 'webp'
-        ];
-        $fileInfo = new finfo(FILEINFO_MIME_TYPE);
-        $mimeType = $fileInfo->file($_FILES['image_file']['tmp_name']);
-        if (!isset($allowedTypes[$mimeType])) {
-            menuResponse(false, 'Only JPG, PNG, and WEBP images are allowed.', 400);
-        }
-
-        $uploadDirectory = __DIR__ . '/uploads/';
-        if (!is_dir($uploadDirectory) || !is_writable($uploadDirectory)) {
-            menuResponse(false, 'The uploads folder is not writable.', 500);
-        }
-
-        $fileName = 'food_' . bin2hex(random_bytes(12)) . '.' . $allowedTypes[$mimeType];
-        $uploadedPath = $uploadDirectory . $fileName;
-        if (!move_uploaded_file($_FILES['image_file']['tmp_name'], $uploadedPath)) {
-            menuResponse(false, 'Could not save the uploaded image.', 500);
-        }
-        $imagePath = 'uploads/' . $fileName;
+    if ($_FILES['image_file']['error'] !== UPLOAD_ERR_OK) {
+        menuResponse(false, 'Image upload failed. Please try again.', 400);
     }
 
+    // Allow files strictly below 2 MB.
+    if ($_FILES['image_file']['size'] >= 2 * 1024 * 1024) {
+        menuResponse(false, 'Image size must be less than 2 MB.', 400);
+    }
+
+    // Allow only JPG/JPEG and PNG images.
+    $allowedTypes = [
+        'image/jpeg' => 'jpg',
+        'image/png' => 'png'
+    ];
+
+    // Verify actual file MIME type.
+    $fileInfo = new finfo(FILEINFO_MIME_TYPE);
+    $mimeType = $fileInfo->file($_FILES['image_file']['tmp_name']);
+
+    if (!isset($allowedTypes[$mimeType])) {
+        menuResponse(false, 'Only JPG, JPEG, and PNG images are allowed.', 400);
+    }
+
+    $uploadDirectory = __DIR__ . '/uploads/';
+
+    if (!is_dir($uploadDirectory) || !is_writable($uploadDirectory)) {
+        menuResponse(false, 'The uploads folder is not writable.', 500);
+    }
+
+    $fileName = 'food_' . bin2hex(random_bytes(12)) . '.' . $allowedTypes[$mimeType];
+    $uploadedPath = $uploadDirectory . $fileName;
+
+    if (!move_uploaded_file($_FILES['image_file']['tmp_name'], $uploadedPath)) {
+        menuResponse(false, 'Could not save the uploaded image.', 500);
+    }
+
+    $imagePath = 'uploads/' . $fileName;
+}
     if ($itemId !== '') {
         if ($uploadedPath !== null) {
             $stmt = $conn->prepare(
