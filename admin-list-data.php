@@ -1,7 +1,6 @@
 <?php
 header('Content-Type: application/json; charset=utf-8');
-require_once 'admin-session.php';
-requireAdminSession();
+require_once 'auth.php';
 require_once 'db.php';
 
 function bindAdminQueryParams(mysqli_stmt $statement, string $types, array &$params): void

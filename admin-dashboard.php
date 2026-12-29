@@ -249,22 +249,17 @@ include 'header.php';
                 <col class="admin-menu-category-column">
                 <col class="admin-menu-price-column">
                 <col class="admin-menu-availability-column">
-                <col class="admin-menu-created-column">
                 <col class="admin-menu-actions-column">
-                
               </colgroup>
               <thead>
                 <tr>
-                  <th scope="col">IMAGE</th>
-                  <th scope="col">ITEM ID</th>
-                  <th scope="col"><button type="button" class="admin-sort-button" data-sort-module="menu" data-sort="item_name">FOOD NAME</button></th>
+                  <th scope="col" class="text-center">IMAGE</th>
+                  <th scope="col" class="text-center">ITEM ID</th>
+                  <th scope="col" class="text-center"><button type="button" class="admin-sort-button" data-sort-module="menu" data-sort="item_name">FOOD NAME</button></th>
                   <th scope="col"><button type="button" class="admin-sort-button" data-sort-module="menu" data-sort="category">CATEGORY</button></th>
                   <th scope="col"><button type="button" class="admin-sort-button" data-sort-module="menu" data-sort="price">PRICE (₹)</button></th>
                   <th scope="col"><button type="button" class="admin-sort-button" data-sort-module="menu" data-sort="is_available">AVAILABILITY</button></th>
-                  
                   <th scope="col" class="text-center">ACTIONS</th>
-                  <th scope="col"><button type="button" class="admin-sort-button" data-sort-module="menu" data-sort="created_at">CREATED DATE</button></th>
-                  <th
                 </tr>
               </thead>
               <tbody id="menuItemsBody"></tbody>
@@ -532,8 +527,8 @@ include 'header.php';
           <div class="mb-3">
             <label for="menuItemImageFile" class="form-label fw-semibold">Food image</label>
             <input id="menuItemImageFile" name="image_file" type="file"
-              class="form-control" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
-            <small class="form-text text-muted">JPG, JPEG, PNG, or WEBP; maximum 5 MB.</small>
+              class="form-control" accept=".jpg,.jpeg,.png,image/jpeg,image/png">
+            <small class="form-text text-muted">Only JPG, JPEG, or PNG images below 2 MB are allowed.</small>
           </div>
 
           <div class="form-check">
@@ -849,8 +844,7 @@ window.ADMIN_USER = <?= json_encode($adminUser) ?>;
         category: item.category || "",
         price: Number(item.price),
         image: item.image || "",
-        available: Boolean(Number(item.is_available)),
-        createdAt: item.created_at
+        available: Boolean(Number(item.is_available))
       }));
       renderMenu();
     } else if (module === "customers") {
@@ -1004,16 +998,16 @@ window.ADMIN_USER = <?= json_encode($adminUser) ?>;
             alt="${escapeHtml(item.name)}"
             onerror="this.onerror=null;this.src='${fallbackImage}'">
         </td>
-        <td class="fw-bold">${escapeHtml(item.id)}</td>
-        <td class="fw-semibold">${escapeHtml(item.name)}</td>
+        <td class="text-center fw-bold">${escapeHtml(item.id)}</td>
+        <td class="admin-menu-name-cell fw-bold" title="${escapeHtml(item.name)}">${escapeHtml(item.name)}</td>
         <td>${escapeHtml(item.category)}</td>
         <td class="fw-bold">${money(item.price)}</td>
-        <td>
+        <td class="text-center">
           <span class="badge rounded-pill ${item.available ? "text-bg-success" : "text-bg-secondary"}">
             ${item.available ? "Available" : "Unavailable"}
           </span>
         </td>
-        <td class="text-end text-nowrap">
+        <td class="text-center text-nowrap">
           <button type="button"
             class="btn btn-sm btn-outline-brand me-1"
             data-edit-item="${escapeHtml(item.id)}"
@@ -1027,10 +1021,7 @@ window.ADMIN_USER = <?= json_encode($adminUser) ?>;
             aria-label="Delete ${escapeHtml(item.name)}">
             <i class="bi bi-trash"></i>
           </button>
-        </td>
-        <td>${escapeHtml(formatDate(item.createdAt))}</td>
-        
-      </tr>
+        </td></tr>
     `).join("");
 
     setEmpty("menuItemsEmpty", menuItems.length === 0);
@@ -1276,8 +1267,7 @@ window.ADMIN_USER = <?= json_encode($adminUser) ?>;
           ["Description", record.description],
           ["Category", record.category],
           ["Price", money(record.price)],
-          ["Availability", Number(record.is_available) ? "Available" : "Unavailable"],
-          ["Created", formatDate(record.created_at)]
+          ["Availability", Number(record.is_available) ? "Available" : "Unavailable"]
         ], [{
           title: "Image",
           html: `<img class="img-fluid rounded-3 admin-detail-image"
@@ -1469,7 +1459,7 @@ window.ADMIN_USER = <?= json_encode($adminUser) ?>;
     try {
       const idValue = byId("menuItemId").value;
       const imageFile = byId("menuItemImageFile").files[0];
-      const allowedExtensions = ["jpg", "jpeg", "png", "webp"];
+      const allowedExtensions = ["jpg", "jpeg", "png"];
 
       const formData = new FormData();
 
@@ -1477,11 +1467,11 @@ window.ADMIN_USER = <?= json_encode($adminUser) ?>;
         const extension = imageFile.name.split(".").pop().toLowerCase();
 
         if (!allowedExtensions.includes(extension)) {
-          throw new Error("Choose a JPG, JPEG, PNG, or WEBP image.");
+          throw new Error("Choose a JPG, JPEG, or PNG image.");
         }
 
-        if (imageFile.size > 5 * 1024 * 1024) {
-          throw new Error("Image size must be 5 MB or less.");
+        if (imageFile.size >= 2 * 1024 * 1024) {
+          throw new Error("Image size must be 2 MB or less.");
         }
       }
 
