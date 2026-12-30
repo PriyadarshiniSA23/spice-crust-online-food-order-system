@@ -34,9 +34,8 @@
       </div>
 
       <div class="col-6 col-lg-3">
-        <h6 class="mb-3">System</h6>
+        <h6 class="mb-3">Menu Categories</h6>
         <ul class="list-unstyled small">
-          <li><a href="database-plan.php" class="footer-link">Database Table Plan</a></li>
           <li><a href="menu.php?category=Biryani" class="footer-link">Biryani Specials</a></li>
           <li><a href="menu.php?category=Indian%20Meals" class="footer-link">Indian Thalis</a></li>
         </ul>
