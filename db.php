@@ -1,9 +1,9 @@
 
 <?php
-$host = "localhost";
-$username = "root";
-$password = "";
-$database = "spice_crust_db";
+$host = "sql212.infinityfree.com";
+$username = "if0_43754274";
+$password = "ZuQ4ZFZGMg";
+$database = "if0_43754274_foodorder_database";
 
 // Create MySQL connection
 $conn = new mysqli($host, $username, $password, $database);
