@@ -563,84 +563,6 @@ include 'header.php';
   </div>
 </div>
 
-<div class="modal fade" id="customerEditModal" tabindex="-1"
-  aria-labelledby="customerEditTitle" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered">
-    <div class="modal-content surface-card border-0">
-      <form id="customerEditForm">
-        <div class="modal-header border-bottom-0">
-          <h2 class="modal-title h4 fw-bold" id="customerEditTitle">Edit Customer</h2>
-          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-        </div>
-        <div class="modal-body">
-          <input type="hidden" id="editCustomerId">
-          <p class="small text-muted">Customer ID and Customer Number cannot be changed.</p>
-          <div class="mb-3">
-            <label for="editCustomerName" class="form-label fw-semibold">Full name</label>
-            <input id="editCustomerName" class="form-control" maxlength="100" required>
-          </div>
-          <div class="mb-3">
-            <label for="editCustomerEmail" class="form-label fw-semibold">Email</label>
-            <input id="editCustomerEmail" type="email" class="form-control" maxlength="150" required>
-          </div>
-          <div>
-            <label for="editCustomerPhone" class="form-label fw-semibold">Phone</label>
-            <input id="editCustomerPhone" class="form-control" maxlength="15" required>
-          </div>
-        </div>
-        <div class="modal-footer border-top-0">
-          <button type="button" class="btn btn-cream" data-bs-dismiss="modal">Cancel</button>
-          <button type="submit" class="btn btn-brand">Save Customer</button>
-        </div>
-      </form>
-    </div>
-  </div>
-</div>
-
-<div class="modal fade" id="orderEditModal" tabindex="-1"
-  aria-labelledby="orderEditTitle" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered">
-    <div class="modal-content surface-card border-0">
-      <form id="orderEditForm">
-        <div class="modal-header border-bottom-0">
-          <h2 class="modal-title h4 fw-bold" id="orderEditTitle">Edit Order Details</h2>
-          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-        </div>
-        <div class="modal-body">
-          <input type="hidden" id="editOrderId">
-          <p class="small text-muted">Permanent IDs, payment records and financial totals are read-only.</p>
-          <div class="mb-3">
-            <label for="editOrderCustomerName" class="form-label fw-semibold">Customer name</label>
-            <input id="editOrderCustomerName" class="form-control" maxlength="100" required>
-          </div>
-          <div class="mb-3">
-            <label for="editOrderCustomerPhone" class="form-label fw-semibold">Phone</label>
-            <input id="editOrderCustomerPhone" class="form-control" maxlength="15" required>
-          </div>
-          <div class="mb-3">
-            <label for="editOrderAddress" class="form-label fw-semibold">Delivery address</label>
-            <textarea id="editOrderAddress" class="form-control" rows="3" maxlength="500" required></textarea>
-          </div>
-          <div>
-            <label for="editOrderStatus" class="form-label fw-semibold">Order status</label>
-            <select id="editOrderStatus" class="form-select" required>
-              <option>Pending</option>
-              <option>Confirmed</option>
-              <option>Preparing</option>
-              <option>Delivered</option>
-              <option>Cancelled</option>
-            </select>
-          </div>
-        </div>
-        <div class="modal-footer border-top-0">
-          <button type="button" class="btn btn-cream" data-bs-dismiss="modal">Cancel</button>
-          <button type="submit" class="btn btn-brand">Save Order</button>
-        </div>
-      </form>
-    </div>
-  </div>
-</div>
-
 <!-- Dashboard JavaScript -->
 <script>
 window.ADMIN_CSRF_TOKEN = <?= json_encode($adminCsrfToken) ?>;
@@ -670,8 +592,6 @@ window.ADMIN_USER = <?= json_encode($adminUser) ?>;
   let dashboardSummary = {};
   let menuModal;
   let detailsModal;
-  let customerEditModal;
-  let orderEditModal;
   let menuImagePreviewObjectUrl = null;
   let currentMenuImageSource = "";
 
@@ -1040,9 +960,6 @@ window.ADMIN_USER = <?= json_encode($adminUser) ?>;
           <button type="button" class="btn btn-sm btn-outline-secondary me-1"
             data-view-record="customers" data-record-id="${escapeHtml(customer.accountId)}"
             aria-label="View ${escapeHtml(customer.name)}"><i class="bi bi-eye"></i></button>
-          <button type="button" class="btn btn-sm btn-outline-brand me-1"
-            data-edit-customer="${escapeHtml(customer.accountId)}"
-            aria-label="Edit ${escapeHtml(customer.name)}"><i class="bi bi-pencil"></i></button>
           <button type="button" class="btn btn-sm btn-outline-danger"
             data-delete-customer="${escapeHtml(customer.accountId)}"
             aria-label="Delete ${escapeHtml(customer.name)}"><i class="bi bi-trash"></i></button>
@@ -1120,9 +1037,6 @@ window.ADMIN_USER = <?= json_encode($adminUser) ?>;
             <button type="button" class="btn btn-sm btn-outline-secondary me-1"
               data-view-record="orders" data-record-id="${escapeHtml(order.orderId)}"
               aria-label="View order ${escapeHtml(order.orderId)}"><i class="bi bi-eye"></i></button>
-            <button type="button" class="btn btn-sm btn-outline-brand me-1"
-              data-edit-order="${escapeHtml(order.orderId)}"
-              aria-label="Edit order ${escapeHtml(order.orderId)}"><i class="bi bi-pencil"></i></button>
             <button type="button" class="btn btn-sm btn-outline-danger"
               data-delete-order="${escapeHtml(order.orderId)}"
               aria-label="Delete order ${escapeHtml(order.orderId)}"><i class="bi bi-trash"></i></button>
@@ -1307,86 +1221,6 @@ window.ADMIN_USER = <?= json_encode($adminUser) ?>;
     }
   }
 
-  function openCustomerEdit(customerId) {
-    const customer = customers.find((entry) => entry.accountId === customerId);
-    if (!customer) return;
-
-    byId("editCustomerId").value = customer.accountId;
-    byId("editCustomerName").value = customer.name;
-    byId("editCustomerEmail").value = customer.email;
-    byId("editCustomerPhone").value = customer.phone;
-    customerEditModal.show();
-  }
-
-  function openOrderEdit(orderId) {
-    const order = orders.find((entry) => entry.orderId === orderId);
-    if (!order) return;
-
-    byId("editOrderId").value = order.orderId;
-    byId("editOrderCustomerName").value = order.customerName;
-    byId("editOrderCustomerPhone").value = order.customerPhone;
-    byId("editOrderAddress").value = order.address;
-    byId("editOrderStatus").value = order.status;
-    orderEditModal.show();
-  }
-
-  async function saveCustomerEdit(event) {
-    event.preventDefault();
-    const form = event.currentTarget;
-    const submit = form.querySelector('[type="submit"]');
-    submit.disabled = true;
-
-    try {
-      const body = new FormData();
-      body.append("customer_id", byId("editCustomerId").value);
-      body.append("full_name", byId("editCustomerName").value.trim());
-      body.append("email", byId("editCustomerEmail").value.trim());
-      body.append("phone", byId("editCustomerPhone").value.trim());
-      const response = await adminFetch("update-customer.php", { method: "POST", body });
-      const result = await response.json();
-      if (!response.ok || !result.success) {
-        throw new Error(result.message || "Could not update customer.");
-      }
-      await loadListModule("customers");
-      customerEditModal.hide();
-      alert(result.message);
-    } catch (error) {
-      alert(error.message || "Unable to update customer.");
-      console.error("Customer update error:", error);
-    } finally {
-      submit.disabled = false;
-    }
-  }
-
-  async function saveOrderEdit(event) {
-    event.preventDefault();
-    const form = event.currentTarget;
-    const submit = form.querySelector('[type="submit"]');
-    submit.disabled = true;
-
-    try {
-      const body = new FormData();
-      body.append("order_id", byId("editOrderId").value);
-      body.append("customer_name", byId("editOrderCustomerName").value.trim());
-      body.append("customer_phone", byId("editOrderCustomerPhone").value.trim());
-      body.append("delivery_address", byId("editOrderAddress").value.trim());
-      body.append("order_status", byId("editOrderStatus").value);
-      const response = await adminFetch("update-order.php", { method: "POST", body });
-      const result = await response.json();
-      if (!response.ok || !result.success) {
-        throw new Error(result.message || "Could not update order.");
-      }
-      await Promise.all([loadListModule("orders"), loadDashboardSummary()]);
-      orderEditModal.hide();
-      alert(result.message);
-    } catch (error) {
-      alert(error.message || "Unable to update order.");
-      console.error("Order update error:", error);
-    } finally {
-      submit.disabled = false;
-    }
-  }
-
   async function deleteRecord(module, id, label) {
     const messages = {
       menu: `Delete menu item "${label}"? Items used in historical orders will be kept and marked unavailable.`,
@@ -1549,8 +1383,6 @@ window.ADMIN_USER = <?= json_encode($adminUser) ?>;
 
       menuModal = new bootstrap.Modal(byId("menuItemModal"));
       detailsModal = new bootstrap.Modal(byId("recordDetailsModal"));
-      customerEditModal = new bootstrap.Modal(byId("customerEditModal"));
-      orderEditModal = new bootstrap.Modal(byId("orderEditModal"));
       byId("menuItemImageFile").addEventListener("change", previewSelectedMenuImage);
       byId("menuItemModal").addEventListener("hidden.bs.modal", () => {
         revokeMenuImagePreviewObjectUrl();
@@ -1632,18 +1464,6 @@ window.ADMIN_USER = <?= json_encode($adminUser) ?>;
         return;
       }
 
-      const editCustomerButton = target.closest("[data-edit-customer]");
-      if (editCustomerButton) {
-        openCustomerEdit(editCustomerButton.dataset.editCustomer);
-        return;
-      }
-
-      const editOrderButton = target.closest("[data-edit-order]");
-      if (editOrderButton) {
-        openOrderEdit(editOrderButton.dataset.editOrder);
-        return;
-      }
-
       const deleteCustomerButton = target.closest("[data-delete-customer]");
       if (deleteCustomerButton) {
         const customer = customers.find(
@@ -1682,8 +1502,6 @@ window.ADMIN_USER = <?= json_encode($adminUser) ?>;
 
     // Save menu item to MySQL.
     byId("menuItemForm").addEventListener("submit", saveMenuItem);
-    byId("customerEditForm").addEventListener("submit", saveCustomerEdit);
-    byId("orderEditForm").addEventListener("submit", saveOrderEdit);
 
     // Save the admin profile and optional password change in MySQL.
     byId("adminProfileForm").addEventListener("submit", async (event) => {
