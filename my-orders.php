@@ -11,6 +11,11 @@ if (!isset($_SESSION['customer_id'], $_SESSION['customer_email'])) {
   header('Location: login.php?returnTo=my-orders.php&reason=authRequired');
   exit;
 }
+
+if (empty($_SESSION['csrf_token'])) {
+  $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+}
+$myOrdersCsrfToken = $_SESSION['csrf_token'];
 ?>
 
 <?php include 'header.php'; ?>
@@ -118,6 +123,7 @@ if (!isset($_SESSION['customer_id'], $_SESSION['customer_email'])) {
                 <th scope="col">Order Date</th>
                 <th scope="col">Total Amount</th>
                 <th scope="col">Order Status</th>
+                <th scope="col">Actions</th>
               </tr>
             </thead>
             <tbody id="ordersTableBody"></tbody>
@@ -135,5 +141,45 @@ if (!isset($_SESSION['customer_id'], $_SESSION['customer_email'])) {
     </div>
   </section>
 </main>
+
+<div class="modal fade" id="orderDetailsModal" tabindex="-1" aria-labelledby="orderDetailsTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
+    <div class="modal-content order-details-modal">
+      <div class="modal-header">
+        <div>
+          <p class="text-uppercase small text-muted fw-bold mb-1">Spice &amp; Crust Kitchen</p>
+          <h2 class="modal-title fs-4 fw-bold" id="orderDetailsTitle">Order details</h2>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body" id="orderDetailsBody">
+        <div class="text-center py-5 text-muted">Select an order to view its details.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="cancelOrderModal" tabindex="-1" aria-labelledby="cancelOrderTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content order-details-modal">
+      <div class="modal-header">
+        <h2 class="modal-title fs-5 fw-bold" id="cancelOrderTitle">Cancel order?</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <p class="mb-3">Are you sure you want to cancel this order?</p>
+        <div id="cancelOrderError" class="alert alert-danger d-none mb-0" role="alert"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-danger" id="confirmOrderCancellation">Confirm Cancellation</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  window.MY_ORDERS_CSRF_TOKEN = <?= json_encode($myOrdersCsrfToken, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
+</script>
 
 <?php include 'footer.php'; ?>

@@ -44,12 +44,7 @@ if (
 
 function demoCardNumberValid(string $number): bool
 {
-    if (!preg_match('/^[0-9 ]+$/', $number)) {
-        return false;
-    }
-
-    $normalized = str_replace(' ', '', $number);
-    return strlen($normalized) === 12 && ctype_digit($normalized);
+    return strlen($number) === 16 && preg_match('/^[0-9]{16}$/', $number) === 1;
 }
 
 try {
@@ -142,7 +137,8 @@ try {
         }
     } else {
         $cardholderName = trim($_POST['cardholder_name'] ?? '');
-        $cardNumber = trim($_POST['card_number'] ?? '');
+        $submittedCardNumber = $_POST['card_number'] ?? '';
+        $cardNumber = is_string($submittedCardNumber) ? $submittedCardNumber : '';
         $expiryMonth = filter_var($_POST['expiry_month'] ?? null, FILTER_VALIDATE_INT);
         $expiryYear = filter_var($_POST['expiry_year'] ?? null, FILTER_VALIDATE_INT);
         $cvv = trim($_POST['cvv'] ?? '');

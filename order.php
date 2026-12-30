@@ -1204,7 +1204,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                                 <label for="demoCardNumber" class="form-label fw-semibold">Card Number</label>
                                 <input type="text" class="form-control" id="demoCardNumber"
                                        inputmode="numeric" autocomplete="off" maxlength="23"
-                                       placeholder="Example: 4242 4242 4242 4242">
+                                       placeholder="Example: 1234567890124785">
                             </div>
                             <div class="col-md-4">
                                 <label for="demoExpiryMonth" class="form-label fw-semibold">Expiry Month</label>

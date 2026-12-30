@@ -21,7 +21,7 @@ $status = $_POST['status'] ?? '';
 $orderId = is_string($orderId) ? trim($orderId) : '';
 $status = is_string($status) ? trim($status) : '';
 
-$allowedStatuses = ['Pending', 'Confirmed', 'Preparing', 'Delivered', 'Cancelled'];
+$allowedStatuses = ['Confirmed', 'Preparing', 'Delivered', 'Cancelled'];
 
 if (!preg_match('/^ORD-[0-9]{6,}$/', $orderId) || !in_array($status, $allowedStatuses, true)) {
     http_response_code(400);

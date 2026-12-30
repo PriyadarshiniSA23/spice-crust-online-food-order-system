@@ -617,6 +617,149 @@ body > nav.navbar-custom {
   color: #842029;
 }
 
+.order-action-buttons {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  white-space: nowrap;
+}
+
+.order-action-view,
+.order-action-cancel {
+  display: inline-flex;
+  min-height: 2rem;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border-warm);
+  border-radius: 0.45rem;
+  background: var(--pure-white);
+  color: var(--dark-brown);
+  font-size: 0.8rem;
+  line-height: 1;
+  transition: color 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.order-action-view {
+  width: 2rem;
+  padding: 0;
+  font-size: 1rem;
+}
+
+.order-action-view:hover {
+  border-color: var(--primary-orange);
+  color: var(--primary-orange);
+}
+
+.order-action-cancel {
+  padding: 0.35rem 0.55rem;
+  border-color: #dc3545;
+  color: #dc3545;
+}
+
+.order-action-cancel:hover {
+  background: #dc3545;
+  color: #fff;
+}
+
+.order-details-modal {
+  border: 1px solid var(--border-warm);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+}
+
+.order-details-modal .modal-header {
+  border-bottom-color: var(--border-warm);
+  background: #fffaf5;
+}
+
+.order-detail-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  padding: 1rem;
+  border-radius: 0.75rem;
+  background: #fff8f1;
+}
+
+.order-detail-summary > div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.order-detail-summary small {
+  color: var(--medium-brown);
+}
+
+.order-detail-section {
+  padding: 1.15rem 0;
+  border-bottom: 1px solid var(--border-warm);
+}
+
+.order-detail-section h3 {
+  margin-bottom: 0.85rem;
+  color: var(--dark-brown);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.order-detail-items {
+  display: grid;
+  gap: 0.7rem;
+}
+
+.order-detail-item {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.65rem;
+  border: 1px solid var(--border-warm);
+  border-radius: 0.7rem;
+  background: #fff;
+}
+
+.order-detail-item img {
+  width: 4.25rem;
+  height: 4.25rem;
+  flex: 0 0 4.25rem;
+  border-radius: 0.55rem;
+  object-fit: cover;
+}
+
+.order-detail-item-info h3 {
+  margin-bottom: 0.2rem;
+  font-size: 0.95rem;
+}
+
+.order-payment-row,
+.order-totals > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.4rem 1rem;
+  padding: 0.3rem 0;
+}
+
+.order-grand-total {
+  margin-top: 0.45rem;
+  padding-top: 0.7rem !important;
+  border-top: 1px solid var(--border-warm);
+  color: var(--dark-brown);
+  font-size: 1.05rem;
+}
+
+@media (max-width: 575.98px) {
+  .order-detail-summary {
+    grid-template-columns: 1fr;
+  }
+
+  .order-detail-item img {
+    width: 3.5rem;
+    height: 3.5rem;
+    flex-basis: 3.5rem;
+  }
+}
+
 /* ---------- Code Block (Database Plan) ---------- */
 .sql-pre {
   background-color: #1f140f;

@@ -26,7 +26,7 @@ The application uses PHP for server-side processing and MySQL/MariaDB for persis
 - Add, edit, and delete or deactivate menu items; upload food images.
 - View customer, order, and order-item data.
 - Search, sort, and paginate the Menu, Customers, Orders, and Order Items lists.
-- View record details and edit customer contact and order delivery/status details.
+- View customer and order record details; administrators update order status from the Orders table.
 - State-changing admin requests use CSRF validation.
 
 ## Billing Calculation
@@ -139,7 +139,7 @@ Online Food Order System/
 - Verify database connection and menu image display.
 - Test customer registration/login and cart/checkout flows.
 - Test dummy payment success, failure, and retry handling.
-- Test admin login, list search/sorting/pagination, record details, edits, and confirmed deletes.
+- Test admin login, list search/sorting/pagination, record details, menu edits, order-status updates, and confirmed deletes.
 - Verify order history and admin order-status updates.
 
 ## Future Enhancements

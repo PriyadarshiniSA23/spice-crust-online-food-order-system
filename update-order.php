@@ -33,7 +33,7 @@ $phoneDigits = preg_replace('/[\s()+-]/', '', $phone);
 if (strlen((string)$phoneDigits) === 12 && substr((string)$phoneDigits, 0, 2) === '91') {
     $phoneDigits = substr((string)$phoneDigits, 2);
 }
-$allowedStatuses = ['Pending', 'Confirmed', 'Preparing', 'Delivered', 'Cancelled'];
+$allowedStatuses = ['Confirmed', 'Preparing', 'Delivered', 'Cancelled'];
 
 if (
     !is_string($orderId) ||

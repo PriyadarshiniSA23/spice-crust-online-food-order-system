@@ -841,9 +841,7 @@ function initOrderPage() {
 
     function demoCardNumberValid(cardNumber) {
       const value = String(cardNumber);
-      if (!/^[0-9 ]+$/.test(value)) return false;
-      const normalized = value.replace(/ /g, "");
-      return /^[0-9]{12}$/.test(normalized);
+      return value.length === 16 && /^[0-9]{16}$/.test(value);
     }
 
     function showPaymentFailure(message) {
@@ -1019,9 +1017,22 @@ async function initMyOrdersPage() {
 
   const emptyMsg = document.getElementById("ordersEmptyMsg");
   const emptyText = document.getElementById("ordersEmptyText");
+  const detailsModalElement = document.getElementById("orderDetailsModal");
+  const detailsModal = window.bootstrap && detailsModalElement
+    ? bootstrap.Modal.getOrCreateInstance(detailsModalElement)
+    : null;
+  const detailsBody = document.getElementById("orderDetailsBody");
+  const cancelModalElement = document.getElementById("cancelOrderModal");
+  const cancelModal = window.bootstrap && cancelModalElement
+    ? bootstrap.Modal.getOrCreateInstance(cancelModalElement)
+    : null;
+  const cancelError = document.getElementById("cancelOrderError");
+  const confirmCancelButton = document.getElementById("confirmOrderCancellation");
 
   let currentStatusFilter = "All";
   let customerOrders = [];
+  let selectedOrderId = "";
+  let viewingOrderId = "";
 
   tableBody.innerHTML = `
     <tr>
@@ -1068,7 +1079,7 @@ async function initMyOrdersPage() {
 
     tableBody.innerHTML = `
       <tr>
-        <td colspan="6" class="text-center text-danger py-4">
+        <td colspan="7" class="text-center text-danger py-4">
           Unable to load your orders. Please refresh the page and try again.
         </td>
       </tr>
@@ -1083,33 +1094,45 @@ async function initMyOrdersPage() {
     return;
   }
 
-  tableBody.innerHTML = customerOrders.map((order) => `
-    <tr data-status="${escapeHtml(order.status)}">
-      <td class="fw-bold">${escapeHtml(order.orderId)}</td>
+  function updateStatusCounts() {
+    ORDER_STATUSES.forEach((status) => {
+      if (statusCounts[status]) {
+        statusCounts[status].textContent = String(
+          customerOrders.filter((order) => order.status === status).length
+        );
+      }
+    });
+  }
 
-      <td>
-        <div class="fw-semibold">
-          ${escapeHtml(order.customerName)}
-        </div>
-        <small class="text-muted">
-          ${escapeHtml(order.customerPhone)}
-        </small>
-      </td>
-
-      <td>${escapeHtml(order.foodItems)}</td>
-      <td>${escapeHtml(order.orderDate)}</td>
-      <td class="fw-bold">${escapeHtml(order.totalAmount)}</td>
-      <td>${renderOrderStatusBadge(order.status)}</td>
-    </tr>
-  `).join("");
-
-  ORDER_STATUSES.forEach((status) => {
-    if (statusCounts[status]) {
-      statusCounts[status].textContent = String(
-        customerOrders.filter((order) => order.status === status).length
-      );
-    }
-  });
+  function renderOrders() {
+    tableBody.innerHTML = customerOrders.map((order) => {
+      const canCancel = order.status === "Pending" || order.status === "Confirmed";
+      return `
+        <tr data-order-id="${escapeHtml(order.orderId)}" data-status="${escapeHtml(order.status)}">
+          <td class="fw-bold">${escapeHtml(order.orderId)}</td>
+          <td>
+            <div class="fw-semibold">${escapeHtml(order.customerName)}</div>
+            <small class="text-muted">${escapeHtml(order.customerPhone)}</small>
+          </td>
+          <td>${escapeHtml(order.foodItems)}</td>
+          <td>${escapeHtml(order.orderDate)}</td>
+          <td class="fw-bold">${escapeHtml(order.totalAmount)}</td>
+          <td>${renderOrderStatusBadge(order.status)}</td>
+          <td>
+            <div class="order-action-buttons">
+              <button type="button" class="order-action-view" data-order-action="view"
+                data-order-id="${escapeHtml(order.orderId)}" aria-label="View order ${escapeHtml(order.orderId)}"
+                title="View order details"><i class="bi bi-eye" aria-hidden="true"></i></button>
+              ${canCancel ? `<button type="button" class="order-action-cancel" data-order-action="cancel"
+                data-order-id="${escapeHtml(order.orderId)}">Cancel</button>` : ""}
+            </div>
+          </td>
+        </tr>
+      `;
+    }).join("");
+    updateStatusCounts();
+    applyStatusFilter();
+  }
 
   function applyStatusFilter() {
     const rows = tableBody.querySelectorAll("tr");
@@ -1138,6 +1161,157 @@ async function initMyOrdersPage() {
     }
   }
 
+    function renderOrderDetails(order) {
+      const items = Array.isArray(order.items) ? order.items : [];
+      const payments = Array.isArray(order.payments) ? order.payments : [];
+      const imageFallback = "images/food-fallback.svg";
+      const orderDate = order.created_at
+        ? new Date(String(order.created_at).replace(" ", "T")).toLocaleString()
+        : "—";
+      const itemCards = items.length
+        ? items.map((item) => {
+          const imagePath = /^uploads\/[A-Za-z0-9._-]+$/.test(item.image || "")
+            ? item.image
+            : imageFallback;
+          return `
+            <article class="order-detail-item">
+              <img src="${escapeHtml(imagePath)}" alt="${escapeHtml(item.item_name)}"
+                onerror="this.onerror=null;this.src='${imageFallback}'">
+              <div class="order-detail-item-info">
+                <h3>${escapeHtml(item.item_name)}</h3>
+                <p class="text-muted mb-1">${escapeHtml(item.quantity)} × ${escapeHtml(formatMoney(item.unit_price))}</p>
+                <strong>${escapeHtml(formatMoney(item.line_total))}</strong>
+              </div>
+            </article>
+          `;
+        }).join("")
+        : '<p class="text-muted mb-0">No items were found for this order.</p>';
+      const paymentDetails = payments.length
+        ? payments.map((payment) => `
+          <div class="order-payment-row">
+            <span>${escapeHtml(payment.payment_method)} · ${escapeHtml(payment.payment_status)}</span>
+            <span>${escapeHtml(formatMoney(payment.payment_amount))}</span>
+            ${payment.payment_reference ? `<small class="text-muted w-100">Reference: ${escapeHtml(payment.payment_reference)}</small>` : ""}
+            ${payment.paid_at ? `<small class="text-muted w-100">Paid ${escapeHtml(payment.paid_at)}</small>` : ""}
+          </div>
+        `).join("")
+        : '<p class="text-muted mb-0">No payment record is available.</p>';
+
+      detailsBody.innerHTML = `
+        <div class="order-detail-summary">
+          <div><small>Order ID</small><strong>${escapeHtml(order.order_id)}</strong></div>
+          <div><small>Order date</small><strong>${escapeHtml(orderDate)}</strong></div>
+          <div><small>Current status</small>${renderOrderStatusBadge(order.order_status)}</div>
+        </div>
+        <div class="order-detail-section">
+          <h3>Customer &amp; delivery</h3>
+          <p class="mb-1"><strong>${escapeHtml(order.customer_name)}</strong></p>
+          <p class="text-muted mb-1">${escapeHtml(order.customer_email)} · ${escapeHtml(order.customer_phone)}</p>
+          <p class="mb-0">${escapeHtml(order.delivery_address)}</p>
+        </div>
+        <div class="order-detail-section">
+          <h3>Items in this order</h3>
+          <div class="order-detail-items">${itemCards}</div>
+        </div>
+        <div class="order-detail-section">
+          <h3>Payment information</h3>
+          ${paymentDetails}
+        </div>
+        <div class="order-detail-section order-totals">
+          <div><span>Subtotal</span><strong>${escapeHtml(formatMoney(order.subtotal))}</strong></div>
+          <div><span>Delivery fee</span><strong>${escapeHtml(formatMoney(order.delivery_fee))}</strong></div>
+          <div><span>GST</span><strong>${escapeHtml(formatMoney(order.gst_amount))}</strong></div>
+          <div><span>Platform fee</span><strong>${escapeHtml(formatMoney(order.platform_fee))}</strong></div>
+          <div class="order-grand-total"><span>Final total</span><strong>${escapeHtml(formatMoney(order.grand_total))}</strong></div>
+        </div>
+      `;
+    }
+
+    tableBody.addEventListener("click", async (event) => {
+      const target = event.target instanceof Element ? event.target.closest("[data-order-action]") : null;
+      if (!target) return;
+      const orderId = target.getAttribute("data-order-id");
+      if (!orderId) return;
+
+      if (target.getAttribute("data-order-action") === "cancel") {
+        selectedOrderId = orderId;
+        if (cancelError) {
+          cancelError.textContent = "";
+          cancelError.classList.add("d-none");
+        }
+        if (cancelModal) cancelModal.show();
+        return;
+      }
+
+      if (target.getAttribute("data-order-action") !== "view" || !detailsBody) return;
+      viewingOrderId = orderId;
+      detailsBody.innerHTML = '<div class="text-center py-5 text-muted"><span class="spinner-border spinner-border-sm me-2" role="status"></span>Loading order details…</div>';
+      if (detailsModal) detailsModal.show();
+
+      try {
+        const response = await fetch(`get-order-details.php?order_id=${encodeURIComponent(orderId)}`, {
+          method: "GET",
+          headers: { "Accept": "application/json" },
+          credentials: "same-origin",
+          cache: "no-store"
+        });
+        const result = await response.json();
+        if (!response.ok || !result.success || !result.order) {
+          throw new Error(result.message || "Unable to load order details.");
+        }
+        if (viewingOrderId !== orderId) return;
+        renderOrderDetails(result.order);
+      } catch (error) {
+        if (viewingOrderId !== orderId) return;
+        console.error("Order details error:", error);
+        detailsBody.innerHTML = `<div class="alert alert-danger mb-0">${escapeHtml(error.message || "Unable to load order details.")}</div>`;
+      }
+    });
+
+    if (confirmCancelButton) {
+      confirmCancelButton.addEventListener("click", async () => {
+        if (!selectedOrderId) return;
+        confirmCancelButton.disabled = true;
+        if (cancelError) {
+          cancelError.textContent = "";
+          cancelError.classList.add("d-none");
+        }
+
+        try {
+          const body = new URLSearchParams({
+            order_id: selectedOrderId,
+            csrf_token: window.MY_ORDERS_CSRF_TOKEN || ""
+          });
+          const response = await fetch("cancel-my-order.php", {
+            method: "POST",
+            headers: {
+              "Accept": "application/json",
+              "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8"
+            },
+            credentials: "same-origin",
+            body
+          });
+          const result = await response.json();
+          if (!response.ok || !result.success) {
+            throw new Error(result.message || "Unable to cancel this order.");
+          }
+
+          const order = customerOrders.find((customerOrder) => customerOrder.orderId === selectedOrderId);
+          if (order) order.status = "Cancelled";
+          renderOrders();
+          if (cancelModal) cancelModal.hide();
+        } catch (error) {
+          console.error("Order cancellation error:", error);
+          if (cancelError) {
+            cancelError.textContent = error.message || "Unable to cancel this order.";
+            cancelError.classList.remove("d-none");
+          }
+        } finally {
+          confirmCancelButton.disabled = false;
+        }
+      });
+    }
+
   statusFilterBtns.forEach((btn) => {
     btn.addEventListener("click", () => {
       currentStatusFilter = btn.getAttribute("data-status") || "All";
@@ -1149,7 +1323,7 @@ async function initMyOrdersPage() {
     });
   });
 
-  applyStatusFilter();
+  renderOrders();
 }
 
 /* ---------- Customer Login and Signup ---------- */
