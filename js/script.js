@@ -1633,20 +1633,6 @@ function initManageOrdersPage() {
   }
 }
 
-/* ---------- Database Plan SQL Copy Helper ---------- */
-
-function copySqlSchema() {
-  const sqlEl = document.getElementById("sqlSchemaCode");
-
-  if (!sqlEl) return;
-
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(sqlEl.innerText).catch(() => {});
-  }
-
-  showToast("Complete SQL schema copied to clipboard!");
-}
-
 /* ---------- Fixed Navbar ---------- */
 
 function initFixedNavbar() {

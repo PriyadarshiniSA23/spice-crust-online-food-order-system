@@ -2,14 +2,27 @@
 <?php include 'header.php'; ?>
 
 <header class="py-3 bg-white border-bottom">
-  <div class="container d-flex justify-content-between align-items-center">
-    <a class="navbar-brand" href="index.php">
-      <img src="images/brand-logo.svg" alt="Spice & Crust Logo" class="brand-logo-img">
-      <div>
-        <span class="fs-5 d-block lh-1">Spice &amp; Crust</span>
-        <span class="brand-subtext">Online Food Order System</span>
-      </div>
+  <div class="container d-flex align-items-center gap-3">
+
+    <!-- Back to Home Button -->
+    <a href="index.php"
+       class="back-home-icon"
+       title="Back to Home"
+       aria-label="Back to Home">
+      <i class="bi bi-arrow-left"></i>
     </a>
+
+    <!-- Brand Logo -->
+    <a class="navbar-brand mb-0" href="index.php">
+      <img src="images/brand-logo.svg"
+           alt="Spice &amp; Crust Logo"
+           class="brand-logo-img">
+      <span>
+        <span class="fs-5 d-block lh-1">Spice &amp; Crust</span>
+        <span class="brand-subtext">Customer Login</span>
+      </span>
+    </a>
+
   </div>
 </header>
 

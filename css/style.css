@@ -554,7 +554,7 @@ body > nav.navbar-custom {
   outline-offset: 1px;
 }
 
-/* ---------- Tables (My Orders & Database Plan) ---------- */
+/* ---------- Tables (My Orders) ---------- */
 .table-custom-wrapper {
   background-color: var(--pure-white);
   border: 1px solid var(--border-warm);
@@ -760,16 +760,6 @@ body > nav.navbar-custom {
   }
 }
 
-/* ---------- Code Block (Database Plan) ---------- */
-.sql-pre {
-  background-color: #1f140f;
-  color: #ffe8d6;
-  border-radius: 14px;
-  padding: 1.25rem;
-  font-size: 0.88rem;
-  overflow-x: auto;
-  margin-bottom: 0;
-}
 
 /* ---------- Footer ---------- */
 .footer-custom {
@@ -801,6 +791,84 @@ body > nav.navbar-custom {
 
 .footer-divider {
   border-color: rgba(255, 248, 240, 0.14);
+}
+
+
+/* Back to Home Icon Button */
+.back-home-icon {
+    width: 38px;
+    height: 38px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #654438;
+    border-radius: 6px;
+    color: #654438;
+    background: transparent;
+    font-size: 18px;
+    text-decoration: none;
+    transition: all 0.2s ease;
+}
+
+.back-home-icon:hover {
+    background-color: #4B2E24;
+    color: #ffffff;
+    border-color: #4B2E24;
+}
+
+
+/* Admin Footer */
+.admin-footer {
+    width: 100%;
+    padding: 15px 25px;
+    background-color: #4B2E24;
+    border-top: 1px solid #654438;
+    margin-top: 25px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+}
+
+.admin-footer-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.admin-footer-logo {
+    width: 42px;
+    height: 42px;
+    object-fit: contain;
+}
+
+.admin-footer-info h5 {
+    margin: 0 0 3px;
+    font-size: 15px;
+    font-weight: 600;
+    color: #FFFFFF;
+}
+
+.admin-footer-info span {
+    font-size: 12px;
+    color: #E5D5CC;
+}
+
+.admin-footer-right {
+    font-size: 12px;
+    color: #E5D5CC;
+    text-align: right;
+}
+
+@media (max-width: 576px) {
+    .admin-footer {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .admin-footer-right {
+        text-align: left;
+    }
 }
 
 .admin-sort-button {
