@@ -108,15 +108,14 @@ Admin Dashboard - ![](screenshots/mobile-admin-dashboard.png)
 ### Step 1: Clone the Repository
 
 git clone https://github.com/PriyadarshiniSA23/spice-crust-online-food-order-system.git
-```
+
 
 ### Step 2: Move the Project
 
 Copy the project folder into:
 
-```text
 C:\xampp\htdocs\
-```
+
 
 ### Step 3: Start XAMPP
 
@@ -142,9 +141,8 @@ Do not upload real database passwords or credentials to GitHub.
 
 Open your browser and visit:
 
-
 http://localhost/Online_Food_Order_System/
-```
+
 
 ## 🌐 Live Website
 
