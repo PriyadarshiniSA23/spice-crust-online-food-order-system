@@ -8,21 +8,21 @@
 /* ---------- Default Menu Data (Fallback Information Only) ---------- */
 
 const MENU_CATALOG = [
-  { id: 1, name: "Hyderabadi Chicken Dum Biryani", category: "Biryani", price: 299, rating: "4.9", time: "30 mins", veg: false, image: "uploads/hyderabadi-chicken-dum-biryani.jpg", description: "Fragrant basmati rice slow-cooked on dum with saffron, caramelized onions, and spiced chicken." },
-  { id: 2, name: "Royal Veg Zafrani Biryani", category: "Biryani", price: 249, rating: "4.7", time: "25 mins", veg: true, image: "uploads/royal-veg-zafrani-biryani.jpg", description: "Aromatic long-grain basmati layered with garden vegetables, cashews, mint, and raita." },
-  { id: 3, name: "Classic Margherita Pizza", category: "Pizza", price: 279, rating: "4.8", time: "25 mins", veg: true, image: "uploads/classic-margherita-pizza.jpg", description: "Hand-stretched sourdough crust topped with San Marzano tomato sauce, mozzarella, and fresh basil." },
-  { id: 4, name: "Wood-Fired Pepperoni Feast", category: "Pizza", price: 369, rating: "4.8", time: "28 mins", veg: false, image: "uploads/wood-fired-pepperoni-feast.jpg", description: "Crisp golden crust layered with smoky chicken pepperoni, extra mozzarella, and oregano." },
-  { id: 5, name: "Garden Veggie Supreme Pizza", category: "Pizza", price: 319, rating: "4.6", time: "25 mins", veg: true, image: "uploads/garden-veggie-supreme-pizza.jpg", description: "Loaded with roasted bell peppers, olives, sweet corn, mushrooms, and melted cheddar." },
-  { id: 6, name: "Signature Smash Cheeseburger", category: "Burger", price: 199, rating: "4.7", time: "20 mins", veg: false, image: "uploads/signature-smash-cheeseburger.jpg", description: "Juicy grilled patty, double cheddar melt, crisp iceberg lettuce, and smoky house sauce." },
-  { id: 7, name: "Double Decker Crispy Burger", category: "Burger", price: 239, rating: "4.8", time: "22 mins", veg: false, image: "uploads/double-decker-crispy-burger.jpg", description: "Two seasoned patties stacked with caramelized onions, jalapenos, and toasted brioche bun." },
-  { id: 8, name: "Herbed Paneer Crunch Burger", category: "Burger", price: 179, rating: "4.6", time: "18 mins", veg: true, image: "uploads/herbed-paneer-crunch-burger.jpg", description: "Crispy golden paneer fillet paired with mint mayo, tomatoes, and pickled gherkins." },
-  { id: 9, name: "Grand Maharaja Indian Thali", category: "Indian Meals", price: 329, rating: "4.9", time: "30 mins", veg: true, image: "uploads/grand-maharaja-indian-thali.jpg", description: "Complete Indian meal with paneer curry, dal makhani, jeera rice, 2 butter naans, salad & sweet." },
-  { id: 10, name: "Paneer Butter Masala & Naan", category: "Indian Meals", price: 269, rating: "4.8", time: "25 mins", veg: true, image: "uploads/paneer-butter-masala-and-naan.jpg", description: "Velvety tomato-cashew gravy simmered with soft cottage cheese cubes and two garlic naans." },
-  { id: 11, name: "Old Delhi Butter Chicken Bowl", category: "Indian Meals", price: 299, rating: "4.9", time: "28 mins", veg: false, image: "uploads/old-delhi-butter-chicken-bowl.jpg", description: "Tandoor-charred chicken simmered in rich makhani gravy, served with fragrant jeera rice." },
-  { id: 12, name: "Belgian Chocolate Fudge Cake", category: "Desserts", price: 169, rating: "4.9", time: "15 mins", veg: true, image: "uploads/belgian-chocolate-fudge-cake.jpg", description: "Decadent dark chocolate sponge layered with silky ganache and warm chocolate drizzle." },
-  { id: 13, name: "Artisan Gelato Trio Sundae", category: "Desserts", price: 149, rating: "4.7", time: "15 mins", veg: true, image: "uploads/artisan-gelato-trio-sundae.jpg", description: "Three scoops of velvety vanilla, chocolate, and berry ice cream topped with roasted nuts." },
-  { id: 14, name: "Caramel Cold Brew Coffee", category: "Beverages", price: 139, rating: "4.8", time: "12 mins", veg: true, image: "uploads/caramel-cold-brew-coffee.jpg", description: "Slow-steeped 18-hour cold brew poured over ice with creamy milk and caramel swirl." },
-  { id: 15, name: "Roasted Hazelnut Cappuccino", category: "Beverages", price: 129, rating: "4.7", time: "12 mins", veg: true, image: "uploads/roasted-hazelnut-cappuccino.jpg", description: "Freshly pulled espresso balanced with velvety steamed microfoam and roasted hazelnut." }
+  { id: 1, name: "Hyderabadi Chicken Dum Biryani", category: "Biryani", price: 299, rating: "4.9", image: "uploads/hyderabadi-chicken-dum-biryani.jpg", description: "Fragrant basmati rice slow-cooked on dum with saffron, caramelized onions, and spiced chicken." },
+  { id: 2, name: "Royal Veg Zafrani Biryani", category: "Biryani", price: 249, rating: "4.7", image: "uploads/royal-veg-zafrani-biryani.jpg", description: "Aromatic long-grain basmati layered with garden vegetables, cashews, mint, and raita." },
+  { id: 3, name: "Classic Margherita Pizza", category: "Pizza", price: 279, rating: "4.8", image: "uploads/classic-margherita-pizza.jpg", description: "Hand-stretched sourdough crust topped with San Marzano tomato sauce, mozzarella, and fresh basil." },
+  { id: 4, name: "Wood-Fired Pepperoni Feast", category: "Pizza", price: 369, rating: "4.8", image: "uploads/wood-fired-pepperoni-feast.jpg", description: "Crisp golden crust layered with smoky chicken pepperoni, extra mozzarella, and oregano." },
+  { id: 5, name: "Garden Veggie Supreme Pizza", category: "Pizza", price: 319, rating: "4.6", image: "uploads/garden-veggie-supreme-pizza.jpg", description: "Loaded with roasted bell peppers, olives, sweet corn, mushrooms, and melted cheddar." },
+  { id: 6, name: "Signature Smash Cheeseburger", category: "Burger", price: 199, rating: "4.7", image: "uploads/signature-smash-cheeseburger.jpg", description: "Juicy grilled patty, double cheddar melt, crisp iceberg lettuce, and smoky house sauce." },
+  { id: 7, name: "Double Decker Crispy Burger", category: "Burger", price: 239, rating: "4.8", image: "uploads/double-decker-crispy-burger.jpg", description: "Two seasoned patties stacked with caramelized onions, jalapenos, and toasted brioche bun." },
+  { id: 8, name: "Herbed Paneer Crunch Burger", category: "Burger", price: 179, rating: "4.6", image: "uploads/herbed-paneer-crunch-burger.jpg", description: "Crispy golden paneer fillet paired with mint mayo, tomatoes, and pickled gherkins." },
+  { id: 9, name: "Grand Maharaja Indian Thali", category: "Indian Meals", price: 329, rating: "4.9", image: "uploads/grand-maharaja-indian-thali.jpg", description: "Complete Indian meal with paneer curry, dal makhani, jeera rice, 2 butter naans, salad & sweet." },
+  { id: 10, name: "Paneer Butter Masala & Naan", category: "Indian Meals", price: 269, rating: "4.8", image: "uploads/paneer-butter-masala-and-naan.jpg", description: "Velvety tomato-cashew gravy simmered with soft cottage cheese cubes and two garlic naans." },
+  { id: 11, name: "Old Delhi Butter Chicken Bowl", category: "Indian Meals", price: 299, rating: "4.9", image: "uploads/old-delhi-butter-chicken-bowl.jpg", description: "Tandoor-charred chicken simmered in rich makhani gravy, served with fragrant jeera rice." },
+  { id: 12, name: "Belgian Chocolate Fudge Cake", category: "Desserts", price: 169, rating: "4.9", image: "uploads/belgian-chocolate-fudge-cake.jpg", description: "Decadent dark chocolate sponge layered with silky ganache and warm chocolate drizzle." },
+  { id: 13, name: "Artisan Gelato Trio Sundae", category: "Desserts", price: 149, rating: "4.7", image: "uploads/artisan-gelato-trio-sundae.jpg", description: "Three scoops of velvety vanilla, chocolate, and berry ice cream topped with roasted nuts." },
+  { id: 14, name: "Caramel Cold Brew Coffee", category: "Beverages", price: 139, rating: "4.8", image: "uploads/caramel-cold-brew-coffee.jpg", description: "Slow-steeped 18-hour cold brew poured over ice with creamy milk and caramel swirl." },
+  { id: 15, name: "Roasted Hazelnut Cappuccino", category: "Beverages", price: 129, rating: "4.7", image: "uploads/roasted-hazelnut-cappuccino.jpg", description: "Freshly pulled espresso balanced with velvety steamed microfoam and roasted hazelnut." }
 ];
 
 // The customer menu is loaded from MySQL.
@@ -183,8 +183,12 @@ async function loadMenuCatalogFromDatabase() {
           oldItem?.description ||
           "Freshly prepared with quality ingredients.",
         rating: oldItem?.rating || "New",
-        time: oldItem?.time || "30 mins",
-        veg: oldItem ? oldItem.veg : null,
+        foodType: item.food_type === "Veg" || item.food_type === "Non-Veg"
+          ? item.food_type
+          : null,
+        duration: item.duration === null || item.duration === undefined
+          ? null
+          : Number(item.duration),
         available: Number(item.available) === 1
       };
     });
@@ -590,10 +594,10 @@ function initMenuPage() {
               <h5 class="fw-bold mb-0 fs-5">${escapeHtml(item.name)}</h5>
 
               ${
-                item.veg === null
+                item.foodType === null
                   ? ""
-                  : `<span class="diet-dot ${item.veg ? "" : "non-veg"} mt-1"
-                      title="${item.veg ? "Vegetarian" : "Non-Vegetarian"}"></span>`
+                  : `<span class="diet-dot ${item.foodType === "Non-Veg" ? "non-veg" : ""} mt-1"
+                      title="${item.foodType === "Veg" ? "Vegetarian" : "Non-Vegetarian"}"></span>`
               }
             </div>
 
@@ -604,9 +608,13 @@ function initMenuPage() {
             <div class="d-flex align-items-center justify-content-between pt-2 border-top border-light-subtle">
               <div>
                 <span class="food-price">₹${Number(item.price).toFixed(2)}</span>
-                <small class="d-block text-muted">
-                  <i class="bi bi-clock me-1"></i>${escapeHtml(item.time)}
-                </small>
+                ${
+                  item.duration === null
+                    ? ""
+                    : `<small class="d-block text-muted">
+                        <i class="bi bi-clock me-1"></i>${escapeHtml(item.duration)} mins
+                      </small>`
+                }
               </div>
 
               <div class="d-flex gap-2">

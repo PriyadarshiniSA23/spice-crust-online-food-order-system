@@ -1,7 +1,9 @@
 <?php
 header('Content-Type: application/json; charset=utf-8');
 session_start();
-require_once 'db.php';
+header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+header('Pragma: no-cache');
+header('Expires: 0');
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     http_response_code(405);
@@ -17,6 +19,8 @@ if (!is_string($action)) {
 }
 
 if ($action === 'login') {
+    require_once 'db.php';
+
     $username = $_POST['username'] ?? '';
     $password = $_POST['password'] ?? '';
     $username = is_string($username) ? trim($username) : '';
@@ -38,6 +42,17 @@ if ($action === 'login') {
     }
 
     session_regenerate_id(true);
+    foreach ([
+        'customer_id',
+        'customer_number',
+        'customer_name',
+        'customer_email',
+        'customer_phone',
+        'csrf_token',
+        'pending_checkout_token'
+    ] as $customerSessionKey) {
+        unset($_SESSION[$customerSessionKey]);
+    }
     $_SESSION['admin_authenticated'] = true;
     $_SESSION['admin_id'] = $admin['admin_id'];
     $_SESSION['admin_email'] = $admin['email'];
@@ -60,6 +75,7 @@ if ($action === 'login') {
 require_once 'admin-session.php';
 requireAdminSession();
 requireAdminCsrf();
+require_once 'db.php';
 
 if ($action === 'profile') {
     $fullName = trim($_POST['full_name'] ?? '');

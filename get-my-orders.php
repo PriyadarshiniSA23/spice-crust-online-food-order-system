@@ -1,4 +1,3 @@
-
 <?php
 header('Content-Type: application/json');
 
@@ -6,9 +5,11 @@ session_start();
 header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
 header('Pragma: no-cache');
 header('Expires: 0');
-require_once 'db.php';
 
-if (!isset($_SESSION['customer_id'], $_SESSION['customer_email'])) {
+if (
+    !isset($_SESSION['customer_id'], $_SESSION['customer_email']) ||
+    !empty($_SESSION['admin_authenticated'])
+) {
     http_response_code(401);
     echo json_encode([
         'success' => false,
@@ -16,6 +17,8 @@ if (!isset($_SESSION['customer_id'], $_SESSION['customer_email'])) {
     ]);
     exit;
 }
+
+require_once 'db.php';
 
 $email = $_SESSION['customer_email'];
 

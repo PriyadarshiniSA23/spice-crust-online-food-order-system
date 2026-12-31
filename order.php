@@ -1,11 +1,13 @@
-
 <?php
 session_start();
 header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
 header('Pragma: no-cache');
 header('Expires: 0');
 
-if (!isset($_SESSION['customer_id'], $_SESSION['customer_email'])) {
+if (
+    !isset($_SESSION['customer_id'], $_SESSION['customer_email']) ||
+    !empty($_SESSION['admin_authenticated'])
+) {
     header('Location: login.php?returnTo=order.php&reason=authRequired');
     exit;
 }

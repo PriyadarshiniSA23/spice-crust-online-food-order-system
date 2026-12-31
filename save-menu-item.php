@@ -21,6 +21,8 @@ $description = $_POST['description'] ?? '';
 $category = $_POST['category'] ?? '';
 $priceRaw = $_POST['price'] ?? '';
 $availability = $_POST['available'] ?? '';
+$foodType = $_POST['food_type'] ?? '';
+$durationRaw = $_POST['duration'] ?? '';
 
 if (
     !is_string($itemIdRaw) ||
@@ -28,7 +30,9 @@ if (
     !is_string($description) ||
     !is_string($category) ||
     !is_string($priceRaw) ||
-    !is_string($availability)
+    !is_string($availability) ||
+    !is_string($foodType) ||
+    !is_string($durationRaw)
 ) {
     menuResponse(false, 'Invalid menu item data.', 400);
 }
@@ -40,6 +44,12 @@ $name = trim($name);
 $description = trim($description);
 $category = trim($category);
 $price = filter_var($priceRaw, FILTER_VALIDATE_FLOAT);
+$foodType = trim($foodType);
+$durationRaw = trim($durationRaw);
+$durationDigits = ltrim($durationRaw, '0');
+$duration = $durationRaw === ''
+    ? null
+    : filter_var($durationDigits === '' ? '0' : $durationDigits, FILTER_VALIDATE_INT);
 
 if (
     ($itemId !== '' && !preg_match('/^ITEM-[0-9]{3,}$/', $itemId)) ||
@@ -52,12 +62,21 @@ if (
     !is_finite((float)$price) ||
     $price <= 0 ||
     $price > 99999999.99 ||
-    !in_array($availability, ['0', '1'], true)
+    !in_array($availability, ['0', '1'], true) ||
+    !in_array($foodType, ['', 'Veg', 'Non-Veg'], true) ||
+    ($durationRaw !== '' && (
+        !preg_match('/^[0-9]+$/', $durationRaw) ||
+        $duration === false ||
+        $duration < 1 ||
+        $duration > 4294967295
+    ))
 ) {
     menuResponse(false, 'Please enter valid menu item details.', 400);
 }
 
 $descriptionValue = $description === '' ? null : $description;
+$foodTypeValue = $foodType === '' ? null : $foodType;
+$durationValue = $durationRaw === '' ? null : $durationRaw;
 $imagePath = null;
 $uploadedPath = null;
 
@@ -119,33 +138,37 @@ try {
             $stmt = $conn->prepare(
                 'UPDATE menu_items
                  SET item_name = ?, description = ?, category = ?, price = ?,
-                     image = ?, is_available = ?
+                     image = ?, is_available = ?, food_type = ?, duration = ?
                  WHERE item_id = ?'
             );
             $stmt->bind_param(
-                'sssdsis',
+                'sssdsisss',
                 $name,
                 $descriptionValue,
                 $category,
                 $price,
                 $imagePath,
                 $availability,
+                $foodTypeValue,
+                $durationValue,
                 $itemId
             );
         } else {
             $stmt = $conn->prepare(
                 'UPDATE menu_items
                  SET item_name = ?, description = ?, category = ?, price = ?,
-                     is_available = ?
+                     is_available = ?, food_type = ?, duration = ?
                  WHERE item_id = ?'
             );
             $stmt->bind_param(
-                'sssdis',
+                'sssdisss',
                 $name,
                 $descriptionValue,
                 $category,
                 $price,
                 $availability,
+                $foodTypeValue,
+                $durationValue,
                 $itemId
             );
         }
@@ -154,18 +177,21 @@ try {
         $itemId = generateMenuIdentifier($conn);
         $stmt = $conn->prepare(
             'INSERT INTO menu_items
-             (item_id, item_name, description, category, price, image, is_available)
-             VALUES (?, ?, ?, ?, ?, ?, ?)'
+             (item_id, item_name, description, category, price, image, is_available,
+              food_type, duration)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
         );
         $stmt->bind_param(
-            'ssssdsi',
+            'ssssdsiss',
             $itemId,
             $name,
             $descriptionValue,
             $category,
             $price,
             $imagePath,
-            $availability
+            $availability,
+            $foodTypeValue,
+            $durationValue
         );
     }
 

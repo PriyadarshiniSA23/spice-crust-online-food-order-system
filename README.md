@@ -1,159 +1,165 @@
-# Spice & Crust – Online Food Order System
+# 🍽️ Spice & Crust – Online Food Order System
 
-**Developer:** Priyadarshini S A  
-**Project Type:** Full-stack web application
-**Technologies:** HTML5, CSS3, Bootstrap 5, JavaScript, PHP, MySQL/MariaDB
+An online food ordering web application that allows customers to explore food items, place orders and manage their purchases. It also provides an administrator dashboard to manage menu items, customers and orders.
 
-## Project Overview
+## 📌 Project Overview
 
-Spice & Crust is a responsive online food ordering application. Customers can browse menu items, maintain a cart, place orders, and track their order status. The administrator dashboard supports menu, customer, and order management.
+**Project Name:** Spice & Crust – Online Food Order System
 
-The application uses PHP for server-side processing and MySQL/MariaDB for persistent data. Serve it through Apache, such as the XAMPP environment; VS Code Live Server alone is not sufficient.
+**Project Type:** Web Application
 
-## Main Features
+## ✨ Features
 
 ### Customer Features
-
 - Customer registration and login.
-- Browse, search, and filter food items.
-- Add products and quantities to the cart, update quantities, and remove items.
-- Place orders with delivery information and view order history/status.
-- Simulated card and UPI payment flow; it does not charge real money.
+- Browse food items by category.
+- View food details, prices and availability.
+- Add food items to cart.
+- Place food orders.
+- Online demo payment functionality.
+- View order history.
+- Track order status.
+- Cancel eligible orders.
 
 ### Admin Features
+- Secure administrator login.
+- Admin dashboard with order and menu statistics.
+- Add, view, edit and delete menu items.
+- Upload food item images.
+- Manage customers.
+- View and manage customer orders.
+- Update order statuses.
+- Manage administrator profile.
 
-- Server-authenticated admin login and dashboard.
-- Add, edit, and delete or deactivate menu items; upload food images.
-- View customer, order, and order-item data.
-- Search, sort, and paginate the Menu, Customers, Orders, and Order Items lists.
-- View customer and order record details; administrators update order status from the Orders table.
-- State-changing admin requests use CSRF validation.
+### Security Features
+- Session-based authentication.
+- Password hashing.
+- Form validation.
+- CSRF protection.
+- Prepared SQL statements.
+- Input sanitization and output escaping.
+- Protected pages and role-based access.
 
-## Billing Calculation
+## 🛠️ Technologies Used
 
-| Description | Amount |
-|---|---:|
-| Delivery Fee | ₹30 |
-| GST | 5% of food subtotal |
-| Platform Fee | ₹5 |
-
-**Grand Total = Food Subtotal + GST + Delivery Fee + Platform Fee**
-
-## Dummy Payment Demonstration
-
-The checkout flow simulates Credit Card, Debit Card, and UPI payments. It does not use a payment gateway and does not transfer or charge real money.
-
-- Card numbers and CVV are not stored in MySQL or browser storage.
-- UPI PIN values are not requested or stored.
-- Payment attempts and status are recorded in the `payments` table.
-- The server calculates the amount from the saved order and verifies customer ownership.
-
-## Database Structure
-
-**Database name:** `spice_crust_db`
-
-| Table | Description |
+| Technology | Purpose |
 |---|---|
-| `customers` | Customer account information. |
-| `menu_items` | Food names, categories, prices, image paths, and availability. |
-| `orders` | Customer/order details, delivery information, billing amounts, and status. |
-| `order_items` | Item snapshots, quantities, and prices associated with orders. |
-| `payments` | Payment method, amount, status, and transaction reference. |
+| HTML5 | Web page structure |
+| CSS3 | Styling and responsive design |
+| Bootstrap 5.3.3 | Responsive layouts and components |
+| JavaScript | Client-side functionality |
+| PHP | Server-side development |
+| MySQL | Database management |
+| Bootstrap Icons | Interface icons |
+| XAMPP | Local development environment |
+| Git & GitHub | Version control and project hosting |
+| InfinityFree | Website hosting |
 
-The foreign keys connect orders, order items, and payments through permanent IDs. Deleting an order follows the configured foreign-key cascades for its order items and payments. Customer/order serial numbers are display values, not relational keys.
+## 📸 Screenshots
 
-## Customer and Order Identifiers
+### Customer Pages
 
-- `customer_id` is the permanent key (for example, `CUS-10001`); `customer_number` is a recalculated display serial.
-- `order_id` is the permanent key (for example, `ORD-000001`); `order_number` is a recalculated display serial.
-- IDs are generated from the highest existing prefixed ID in the corresponding table under MySQL advisory locks. No sequence-tracking table is used.
-- For a legacy database, back it up before applying migrations. Apply `migration_string_ids_and_serial_numbers.sql`, then `migration_reorder_display_numbers.sql` and `migration_remove_identifier_sequences.sql` only as appropriate for the database's current schema.
+Login Page - ![](screenshots/customer-login.png) 
 
-## Food Image Management
+Sign Up Page - ![](screenshots/signup.png)
 
-Menu image files are stored under `uploads/`, and their paths are stored in the `menu_items` table. Admin uploads are restricted to JPG, PNG, and WEBP files and validated on the server. Keep customer or other private files out of this directory and out of Git.
+Home Page - ![](screenshots/home.png)
 
-## Installation and Setup
+Menu Page - ![](screenshots/menu-page.png)
 
-### Requirements
+My Orders Page - ![](screenshots/my-orders-page.png)
 
-- XAMPP with Apache and MySQL/MariaDB.
-- A web browser.
+Cart - ![](screenshots/cart.png)
 
-### 1. Place the project
+Payment - ![](screenshots/payment.png.png)
 
-Clone or download the repository into XAMPP's `htdocs` directory.
+### Admin Pages
 
-### 2. Start XAMPP
+Admin Login - ![](screenshots/admin-login.png)
 
-Start Apache and MySQL in the XAMPP Control Panel.
+Menu management - ![](screenshots/Menu-mangement.png)
 
-### 3. Prepare the database
+Add menu - ![](screenshots/add-menu-item.png)
 
-For a new local database, create `spice_crust_db` in phpMyAdmin and import `spice_crust_db_schema.sql`. Do not re-import a schema dump into an existing populated database; use the relevant migration only after checking the current schema and backing up the database.
+View menu - ![](screenshots/view-menu-item.png)
 
-### 4. Configure the database connection
+Edit menu - ![](screenshots/edit-menu-item.png)
 
-Configure the connection in `db.php` for the local environment. Do not commit nonempty database credentials or private configuration files.
+Orders Management - ![](screenshots/orders-management.png)
 
-### 5. Open the application
+Customers - ![](screenshots/members.png)
 
-Navigate to:
+Admin Profile - ![](screenshots/admin-profile.png)
 
-```text
-http://localhost/Online%20Food%20Order%20System/index.php
+### Mobile View
+
+Home - ![](screenshots/mobile-home.png)
+
+Admin Dashboard - ![](screenshots/mobile-admin-dashboard.png)
+
+
+## ⚙️ How to Run the Project Locally
+
+### Prerequisites
+- XAMPP installed.
+- Web browser.
+- Code editor (VS Code recommended).
+
+### Step 1: Clone the Repository
+
+git clone https://github.com/PriyadarshiniSA23/spice-crust-online-food-order-system.git
 ```
 
-## Important Pages
+### Step 2: Move the Project
 
-| Page | Purpose |
-|---|---|
-| `index.php` | Customer homepage |
-| `menu.php` | Food menu |
-| `order.php` | Cart and checkout |
-| `my-orders.php` | Customer order history |
-| `login.php` / `signup.php` | Customer authentication |
-| `admin-login.php` | Administrator sign-in |
-| `admin-dashboard.php` | Administrator dashboard |
-
-## Project Structure
+Copy the project folder into:
 
 ```text
-Online Food Order System/
-├── index.php, menu.php, order.php, my-orders.php
-├── login.php, signup.php, auth-api.php
-├── admin-login.php, admin-dashboard.php
-├── admin-auth-api.php, admin-session.php
-├── admin-dashboard-data.php, admin-list-data.php, admin-record-data.php
-├── save-menu-item.php, delete-menu-item.php
-├── update-customer.php, delete-customer.php
-├── update-order.php, update-order-status.php, delete-order.php
-├── process-payment.php, get-my-orders.php, db.php
-├── spice_crust_db_schema.sql, database-plan.php
-├── css/style.css, js/script.js
-└── images/, uploads/
+C:\xampp\htdocs\
 ```
 
-## Local Testing Checklist
+### Step 3: Start XAMPP
 
-- Verify database connection and menu image display.
-- Test customer registration/login and cart/checkout flows.
-- Test dummy payment success, failure, and retry handling.
-- Test admin login, list search/sorting/pagination, record details, menu edits, order-status updates, and confirmed deletes.
-- Verify order history and admin order-status updates.
+Open XAMPP Control Panel and start:
 
-## Future Enhancements
+- Apache
+- MySQL
 
-- Payment gateway integration.
-- Email and SMS order notifications.
-- Production hosting and deployment.
+### Step 4: Create the Database
 
-## Developer
+1. Open `http://localhost/phpmyadmin/`.
+2. Create a database named `spice_crust_db`.
+3. Select the database.
+4. Import the project's SQL file.
 
-**Priyadarshini S A**  
-B.Tech Information Technology  
-KLN College of Engineering
+### Step 5: Configure Database Connection
 
-## Repository
+Open `db.php` and configure the database connection according to your local MySQL settings.
 
-https://github.com/PriyadarshiniSA23/spice-crust-online-food-order-system
+Do not upload real database passwords or credentials to GitHub.
+
+### Step 6: Run the Application
+
+Open your browser and visit:
+
+
+http://localhost/Online_Food_Order_System/
+```
+
+## 🌐 Live Website
+
+[Visit Spice & Crust](https://priya-foodorder.is-great.net/)
+
+## 💻 GitHub Repository
+
+[View Source Code on GitHub](https://github.com/PriyadarshiniSA23/spice-crust-online-food-order-system)
+
+## 👩‍💻 Developer
+
+**Priyadarshini S A**
+
+B.Tech – Information Technology
+
+## 📄 License
+
+This project was developed as part of a web development internship project.

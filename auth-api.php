@@ -29,7 +29,8 @@ if ($action === 'session') {
         exit;
     }
     echo json_encode([
-        'authenticated' => isset($_SESSION['customer_id'], $_SESSION['customer_email'])
+        'authenticated' => isset($_SESSION['customer_id'], $_SESSION['customer_email']) &&
+            empty($_SESSION['admin_authenticated'])
     ]);
     exit;
 }
@@ -114,6 +115,16 @@ if ($action === 'login') {
     }
 
     session_regenerate_id(true);
+    foreach ([
+        'admin_authenticated',
+        'admin_id',
+        'admin_email',
+        'admin_username',
+        'admin_phone',
+        'admin_csrf_token'
+    ] as $adminSessionKey) {
+        unset($_SESSION[$adminSessionKey]);
+    }
     $_SESSION['customer_id'] = (string)$customer['customer_id'];
     $_SESSION['customer_number'] = (int)$customer['customer_number'];
     $_SESSION['customer_name'] = $customer['full_name'];
@@ -246,6 +257,16 @@ if ($registrationError !== null) {
 }
 
 session_regenerate_id(true);
+foreach ([
+    'admin_authenticated',
+    'admin_id',
+    'admin_email',
+    'admin_username',
+    'admin_phone',
+    'admin_csrf_token'
+] as $adminSessionKey) {
+    unset($_SESSION[$adminSessionKey]);
+}
 $_SESSION['customer_id'] = $customerId;
 $_SESSION['customer_number'] = $customerNumber;
 $_SESSION['customer_name'] = $name;

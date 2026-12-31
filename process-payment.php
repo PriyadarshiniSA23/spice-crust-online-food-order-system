@@ -4,7 +4,6 @@ session_start();
 header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
 header('Pragma: no-cache');
 header('Expires: 0');
-require_once 'db.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     http_response_code(405);
@@ -12,7 +11,10 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     exit;
 }
 
-if (!isset($_SESSION['customer_id'], $_SESSION['customer_email'])) {
+if (
+    !isset($_SESSION['customer_id'], $_SESSION['customer_email']) ||
+    !empty($_SESSION['admin_authenticated'])
+) {
     http_response_code(401);
     echo json_encode(['success' => false, 'message' => 'Please log in again.']);
     exit;
@@ -28,6 +30,8 @@ if (
     echo json_encode(['success' => false, 'message' => 'Your session expired. Please log in again.']);
     exit;
 }
+
+require_once 'db.php';
 
 $orderId = trim($_POST['order_id'] ?? '');
 $paymentMethod = trim($_POST['payment_method'] ?? '');

@@ -5,7 +5,6 @@ header('Pragma: no-cache');
 header('Expires: 0');
 
 session_start();
-require_once 'db.php';
 
 function cancellationError(int $statusCode, string $message): void
 {
@@ -18,7 +17,10 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     cancellationError(405, 'Invalid request method.');
 }
 
-if (!isset($_SESSION['customer_id'], $_SESSION['customer_email'])) {
+if (
+    !isset($_SESSION['customer_id'], $_SESSION['customer_email']) ||
+    !empty($_SESSION['admin_authenticated'])
+) {
     cancellationError(401, 'Please log in again.');
 }
 
@@ -30,6 +32,8 @@ if (
 ) {
     cancellationError(403, 'Your session expired. Please log in again.');
 }
+
+require_once 'db.php';
 
 $orderIdValue = $_POST['order_id'] ?? '';
 $orderId = is_string($orderIdValue) ? trim($orderIdValue) : '';

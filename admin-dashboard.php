@@ -1,7 +1,6 @@
-
 <?php
 require_once 'admin-session.php';
-if (empty($_SESSION['admin_authenticated'])) {
+if (!isAdminSessionAuthenticated()) {
     header('Location: admin-login.php');
     exit;
 }
@@ -249,6 +248,7 @@ include 'header.php';
                 <col class="admin-menu-category-column">
                 <col class="admin-menu-price-column">
                 <col class="admin-menu-availability-column">
+                <col class="admin-menu-food-type-column">
                 <col class="admin-menu-actions-column">
               </colgroup>
               <thead>
@@ -259,6 +259,7 @@ include 'header.php';
                   <th scope="col"><button type="button" class="admin-sort-button" data-sort-module="menu" data-sort="category">CATEGORY</button></th>
                   <th scope="col"><button type="button" class="admin-sort-button" data-sort-module="menu" data-sort="price">PRICE (₹)</button></th>
                   <th scope="col"><button type="button" class="admin-sort-button" data-sort-module="menu" data-sort="is_available">AVAILABILITY</button></th>
+                  <th scope="col" class="text-center">FOOD TYPE</th>
                   <th scope="col" class="text-center">ACTIONS</th>
                 </tr>
               </thead>
@@ -519,6 +520,23 @@ include 'header.php';
             </div>
           </div>
 
+          <div class="row g-3 mb-3">
+            <div class="col-sm-6">
+              <label for="menuItemFoodType" class="form-label fw-semibold">Food type</label>
+              <select id="menuItemFoodType" class="form-select">
+                <option value="">Not specified</option>
+                <option value="Veg">Veg</option>
+                <option value="Non-Veg">Non-Veg</option>
+              </select>
+            </div>
+            <div class="col-sm-6">
+              <label for="menuItemDuration" class="form-label fw-semibold">Duration (minutes)</label>
+              <input id="menuItemDuration" type="number" class="form-control"
+                min="1" max="4294967295" step="1" inputmode="numeric">
+              <small class="form-text text-muted">Leave blank if duration is not specified.</small>
+            </div>
+          </div>
+
           <div id="menuItemImagePreviewWrapper" class="admin-menu-image-preview-wrapper mb-3 d-none">
             <span id="menuItemImagePreviewLabel" class="form-label fw-semibold d-block">Current Image</span>
             <img id="menuItemImagePreview" class="admin-menu-image-preview" alt="Current food image">
@@ -765,7 +783,9 @@ window.ADMIN_USER = <?= json_encode($adminUser) ?>;
         category: item.category || "",
         price: Number(item.price),
         image: item.image || "",
-        available: Boolean(Number(item.is_available))
+        available: Boolean(Number(item.is_available)),
+        foodType: ["Veg", "Non-Veg"].includes(item.food_type) ? item.food_type : null,
+        duration: item.duration === null ? null : Number(item.duration)
       }));
       renderMenu();
     } else if (module === "customers") {
@@ -928,20 +948,37 @@ window.ADMIN_USER = <?= json_encode($adminUser) ?>;
             ${item.available ? "Available" : "Unavailable"}
           </span>
         </td>
+        <td class="text-center">
+          ${item.foodType
+            ? `<span class="admin-food-type-indicator ${item.foodType === "Veg" ? "is-veg" : "is-non-veg"}"
+                title="${item.foodType === "Veg" ? "Veg" : "Non-Veg"}"
+                aria-label="${item.foodType === "Veg" ? "Veg" : "Non-Veg"}"></span>`
+            : `<span class="text-muted" title="Food type not specified" aria-label="Food type not specified">—</span>`}
+        </td>
         <td class="text-center text-nowrap">
-          <button type="button"
-            class="btn btn-sm btn-outline-brand me-1"
-            data-edit-item="${escapeHtml(item.id)}"
-            aria-label="Edit ${escapeHtml(item.name)}">
-            <i class="bi bi-pencil"></i>
-          </button>
-
-          <button type="button"
-            class="btn btn-sm btn-outline-danger"
-            data-delete-item="${escapeHtml(item.id)}"
-            aria-label="Delete ${escapeHtml(item.name)}">
-            <i class="bi bi-trash"></i>
-          </button>
+          <div class="d-inline-flex align-items-center gap-1">
+            <button type="button"
+              class="btn btn-sm btn-outline-secondary admin-menu-action"
+              data-view-menu-item="${escapeHtml(item.id)}"
+              title="View"
+              aria-label="View ${escapeHtml(item.name)}">
+              <i class="bi bi-eye" aria-hidden="true"></i>
+            </button>
+            <button type="button"
+              class="btn btn-sm btn-outline-brand admin-menu-action"
+              data-edit-item="${escapeHtml(item.id)}"
+              title="Edit"
+              aria-label="Edit ${escapeHtml(item.name)}">
+              <i class="bi bi-pencil" aria-hidden="true"></i>
+            </button>
+            <button type="button"
+              class="btn btn-sm btn-outline-danger admin-menu-action"
+              data-delete-item="${escapeHtml(item.id)}"
+              title="Delete"
+              aria-label="Delete ${escapeHtml(item.name)}">
+              <i class="bi bi-trash" aria-hidden="true"></i>
+            </button>
+          </div>
         </td></tr>
     `).join("");
 
@@ -1110,6 +1147,62 @@ window.ADMIN_USER = <?= json_encode($adminUser) ?>;
     detailsModal.show();
   }
 
+  function renderMenuItemDetails(item) {
+    const foodTypeLabel = item.foodType || "Not specified";
+    const foodTypeIndicator = item.foodType
+      ? `<span class="admin-food-type-indicator ${item.foodType === "Veg" ? "is-veg" : "is-non-veg"}"
+          aria-hidden="true"></span>`
+      : "";
+    const imageSource = safeImage(item.image);
+    const durationLabel = item.duration === null ? "Not specified" : `${item.duration} mins`;
+
+    byId("recordDetailsTitle").textContent = "View Menu Item";
+    byId("recordDetailsBody").innerHTML = `
+      <div class="row g-4 align-items-start">
+        <div class="col-md-5">
+          <img class="admin-menu-view-image"
+            src="${escapeHtml(imageSource)}"
+            alt="${escapeHtml(item.name)}"
+            onerror="this.onerror=null;this.src='${fallbackImage}'">
+        </div>
+        <dl class="col-md-7 row mb-0">
+          <div class="col-12">
+            <dt class="small text-muted">Item ID</dt>
+            <dd class="mb-3">${escapeHtml(item.id)}</dd>
+          </div>
+          <div class="col-12">
+            <dt class="small text-muted">Item Name</dt>
+            <dd class="mb-3 fw-semibold">${escapeHtml(item.name)}</dd>
+          </div>
+          <div class="col-sm-6">
+            <dt class="small text-muted">Category</dt>
+            <dd class="mb-3">${escapeHtml(item.category || "—")}</dd>
+          </div>
+          <div class="col-sm-6">
+            <dt class="small text-muted">Price</dt>
+            <dd class="mb-3">${escapeHtml(money(item.price))}</dd>
+          </div>
+          <div class="col-12">
+            <dt class="small text-muted">Description</dt>
+            <dd class="mb-3 text-break">${escapeHtml(item.description || "—")}</dd>
+          </div>
+          <div class="col-sm-6">
+            <dt class="small text-muted">Availability Status</dt>
+            <dd class="mb-3">${item.available ? "Available" : "Unavailable"}</dd>
+          </div>
+          <div class="col-sm-6">
+            <dt class="small text-muted">Food Type</dt>
+            <dd class="mb-3 d-flex align-items-center gap-2">${foodTypeIndicator}${escapeHtml(foodTypeLabel)}</dd>
+          </div>
+          <div class="col-sm-6">
+            <dt class="small text-muted">Duration</dt>
+            <dd class="mb-0">${escapeHtml(durationLabel)}</dd>
+          </div>
+        </dl>
+      </div>`;
+    detailsModal.show();
+  }
+
   function renderOrderDetails(order) {
     const itemRows = order.items.map((item) => `
       <tr>
@@ -1272,6 +1365,8 @@ window.ADMIN_USER = <?= json_encode($adminUser) ?>;
     byId("menuItemDescription").value = item ? item.description : "";
     byId("menuItemCategory").value = item ? item.category : "";
     byId("menuItemPrice").value = item ? String(item.price) : "";
+    byId("menuItemFoodType").value = item ? (item.foodType || "") : "";
+    byId("menuItemDuration").value = item && item.duration !== null ? String(item.duration) : "";
     byId("menuItemImageFile").value = "";
     byId("menuItemAvailable").checked = item ? Boolean(item.available) : true;
     currentMenuImageSource = item && item.image ? safeImage(item.image) : "";
@@ -1315,6 +1410,8 @@ window.ADMIN_USER = <?= json_encode($adminUser) ?>;
       formData.append("description", byId("menuItemDescription").value.trim());
       formData.append("category", byId("menuItemCategory").value.trim());
       formData.append("price", byId("menuItemPrice").value);
+      formData.append("food_type", byId("menuItemFoodType").value);
+      formData.append("duration", byId("menuItemDuration").value);
       formData.append(
         "available",
         byId("menuItemAvailable").checked ? "1" : "0"
@@ -1483,12 +1580,18 @@ window.ADMIN_USER = <?= json_encode($adminUser) ?>;
     // Add menu item.
     byId("addMenuItemButton").addEventListener("click", () => openMenuItem(null));
 
-    // Edit and delete menu items.
+    // View, edit and delete menu items.
     byId("menuItemsBody").addEventListener("click", (event) => {
+      const viewButton = event.target.closest("[data-view-menu-item]");
       const editButton = event.target.closest("[data-edit-item]");
       const deleteButton = event.target.closest("[data-delete-item]");
 
-      if (editButton) {
+      if (viewButton) {
+        const item = menuItems.find(
+          (entry) => String(entry.id) === viewButton.dataset.viewMenuItem
+        );
+        if (item) renderMenuItemDetails(item);
+      } else if (editButton) {
         const item = menuItems.find(
           (entry) => String(entry.id) === editButton.dataset.editItem
         );

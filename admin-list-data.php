@@ -55,7 +55,8 @@ switch ($module) {
     case 'menu':
         $fromSql = 'FROM menu_items m';
         $selectSql = 'SELECT m.item_id, m.item_name, m.description, m.category,
-                             m.price, m.image, m.is_available, m.created_at ';
+                             m.price, m.image, m.is_available, m.food_type,
+                             m.duration, m.created_at ';
         $searchConditions = $search === '' ? '' :
             "WHERE m.item_name LIKE ? OR COALESCE(m.category, '') LIKE ?
                   OR CAST(m.price AS CHAR) LIKE ?
